@@ -521,4 +521,36 @@ Base path: `/api/fixes-testing`
 - `POST /api/fixes-testing/executions/:executionId/cancel` — Cancels a running execution and removes its container.
 - `GET /api/fixes-testing/executions/:executionId/stream` — Server-Sent Events (`text/event-stream`) stream of `TestExecution` progress.
 
+---
+
+## 10. Module 4: AI Agents & Central Orchestrator
+
+Base paths: `/api/agents` & `/api/orchestrator` (also mounted under `/api/agents/orchestrator`)
+
+### 10.1 Agent Management
+
+- `GET /api/agents` — Lists all 9 registered specialized AI agents (`Agent[]`).
+- `GET /api/agents/:agentId` — Returns details for a specific agent (`Agent`).
+- `GET /api/agents/:agentId/status` — Returns current agent status, enabled state, and active task.
+- `PATCH /api/agents/:agentId/status` — Enables or disables an agent (`{ "isEnabled": boolean }`).
+- `GET /api/agents/:agentId/executions` & `GET /api/agents/:agentId/history` — Returns `AgentExecution[]` history.
+- `GET /api/agents/activities` & `GET /api/agents/:agentId/activity` — Returns `AgentActivity[]` logs.
+
+### 10.2 Central Orchestrator & Workflows
+
+- `GET /api/orchestrator/status` & `GET /api/agents/orchestrator/status` — Returns `OrchestratorStatus` (`online | busy`, workflow counts).
+- `GET /api/orchestrator/overview` — Returns orchestrator summary, registered agent count, and recent workflows.
+- `GET /api/agents/orchestrator/active-workflow` — Returns the currently running/waiting `Workflow` or latest workflow (`Workflow | null`).
+- `POST /api/orchestrator/workflows` — Creates and starts a 9-stage LangGraph workflow (`{ "repositoryId", "investigationId", "issueId?" }`). Rate-limited; returns `202 Accepted`.
+- `GET /api/orchestrator/workflows` — Lists paginated workflows (`?repositoryId=&status=&page=1&limit=25`).
+- `GET /api/orchestrator/workflows/:workflowId` — Returns full `Workflow` with stages, logs, and result.
+- `GET /api/orchestrator/workflows/:workflowId/progress` — Returns stage progress summary.
+- `GET /api/orchestrator/workflows/:workflowId/stages` — Returns ordered `WorkflowStage[]`.
+- `GET /api/orchestrator/workflows/:workflowId/agents` — Returns `Agent[]` assigned to the workflow.
+- `GET /api/orchestrator/workflows/:workflowId/logs` — Returns `WorkflowLog[]`.
+- `GET /api/orchestrator/workflows/:workflowId/result` — Returns `WorkflowResult`.
+- `POST /api/orchestrator/workflows/:workflowId/cancel` — Safely cancels an active or waiting workflow.
+- `GET /api/orchestrator/workflows/:workflowId/stream` & `GET /api/agents/orchestrator/stream` — Server-Sent Events (`text/event-stream`) stream of real-time `Workflow` progress with 15s heartbeat.
+
+
 

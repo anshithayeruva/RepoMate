@@ -1,38 +1,28 @@
-import { API_BASE_URL, apiRequest, isMockMode } from "./api";
-import { MOCK_WORKFLOWS } from "./agents.mock";
+import { API_BASE_URL, ApiClientError, apiRequest } from "./api";
 import type { Workflow } from "@/types";
 
 export async function listWorkflows(params?: {
   status?: string;
   search?: string;
 }): Promise<Workflow[]> {
-  if (isMockMode()) {
-    return filterMockWorkflows(params);
-  }
-
-  try {
-    return await apiRequest<Workflow[]>("/agents/workflows", {
-      query: {
-        status: params?.status,
-        search: params?.search,
-      },
-    });
-  } catch {
-    return filterMockWorkflows(params);
-  }
+  return apiRequest<Workflow[]>("/agents/workflows", {
+    query: {
+      status: params?.status,
+      search: params?.search,
+    },
+  });
 }
 
 export async function getWorkflowById(workflowId: string): Promise<Workflow | null> {
-  if (isMockMode()) {
-    return MOCK_WORKFLOWS.find((w) => w.id === workflowId) ?? null;
-  }
-
   try {
     return await apiRequest<Workflow>(
       `/agents/workflows/${encodeURIComponent(workflowId)}`
     );
-  } catch {
-    return MOCK_WORKFLOWS.find((w) => w.id === workflowId) ?? null;
+  } catch (err) {
+    if (err instanceof ApiClientError && err.status === 404) {
+      return null;
+    }
+    throw err;
   }
 }
 
@@ -41,7 +31,7 @@ export function subscribeToWorkflowUpdates(
   onUpdate: (workflow: Workflow) => void,
   onError?: (err: Event) => void
 ): () => void {
-  if (typeof window === "undefined" || isMockMode() || !API_BASE_URL) {
+  if (typeof window === "undefined" || !API_BASE_URL) {
     return () => {};
   }
 
@@ -63,20 +53,4 @@ export function subscribeToWorkflowUpdates(
   };
 
   return () => source.close();
-}
-
-function filterMockWorkflows(params?: { status?: string; search?: string }): Workflow[] {
-  return MOCK_WORKFLOWS.filter((wf) => {
-    if (params?.status && params.status !== "all" && wf.status !== params.status) {
-      return false;
-    }
-    if (params?.search) {
-      const q = params.search.toLowerCase();
-      const matchId = wf.id.toLowerCase().includes(q);
-      const matchRepo = wf.repositoryName.toLowerCase().includes(q);
-      const matchRef = wf.investigationRef.toLowerCase().includes(q);
-      if (!matchId && !matchRepo && !matchRef) return false;
-    }
-    return true;
-  });
 }

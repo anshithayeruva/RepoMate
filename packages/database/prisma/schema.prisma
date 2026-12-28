@@ -699,4 +699,158 @@ model TestExecutionLog {
   @@index([executionId, createdAt])
 }
 
+// ==========================================
+// Module 4 – AI Agents & Orchestrator Models
+// ==========================================
+
+enum AgentStatusType {
+  idle
+  working
+  completed
+  failed
+  disabled
+}
+
+enum WorkflowStatusType {
+  pending
+  running
+  waiting
+  completed
+  failed
+  cancelled
+}
+
+enum WorkflowStageStatusType {
+  pending
+  running
+  waiting
+  completed
+  failed
+  skipped
+  cancelled
+}
+
+model Agent {
+  id                 String          @id
+  name               String          @unique
+  description        String          @db.Text
+  type               String
+  responsibilities   Json            @default("[]")
+  status             AgentStatusType @default(idle)
+  isEnabled          Boolean         @default(true)
+  currentTask        String?
+  currentWorkflowId  String?
+  assignedStage      String?
+  completedTaskCount Int             @default(0)
+  failedTaskCount    Int             @default(0)
+  avgDurationMs      Int?
+  lastExecutionAt    DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  stages     WorkflowStage[]
+  executions AgentExecution[]
+  activities AgentActivity[]
+
+  @@index([status])
+  @@index([type])
+}
+
+model Workflow {
+  id               String             @id @default(cuid())
+  repositoryId     String
+  repositoryName   String             @default("")
+  investigationId  String
+  issueId          String             @default("")
+  status           WorkflowStatusType @default(pending)
+  currentStage     String             @default("Repository Context Retrieval")
+  progress         Int                @default(0)
+  assignedAgentIds Json               @default("[]")
+  logs             Json               @default("[]")
+  result           Json?
+  errorMessage     String?            @db.Text
+  durationMs       Int?
+  startedAt        DateTime           @default(now())
+  completedAt      DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  stages     WorkflowStage[]
+  executions AgentExecution[]
+  activities AgentActivity[]
+
+  @@index([repositoryId, startedAt(sort: Desc)])
+  @@index([investigationId])
+  @@index([status])
+}
+
+model WorkflowStage {
+  id                String                  @id @default(cuid())
+  workflowId        String
+  stageName         String
+  status            WorkflowStageStatusType @default(pending)
+  sequence          Int
+  assignedAgentId   String
+  assignedAgentName String                  @default("")
+  input             Json?
+  output            Json?
+  inputSummary      String?
+  outputSummary     String?
+  error             String?                 @db.Text
+  durationMs        Int?
+  startedAt         DateTime?
+  completedAt       DateTime?
+
+  workflow   Workflow         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  agent      Agent            @relation(fields: [assignedAgentId], references: [id], onDelete: Cascade)
+  executions AgentExecution[]
+
+  @@unique([workflowId, sequence])
+  @@index([workflowId, sequence])
+}
+
+model AgentExecution {
+  id              String          @id @default(cuid())
+  agentId         String
+  workflowId      String
+  stageId         String
+  taskDescription String          @default("")
+  assignedStage   String          @default("")
+  status          AgentStatusType @default(working)
+  progress        Int             @default(0)
+  input           Json?
+  output          Json?
+  error           String?         @db.Text
+  errorDetails    Json?
+  startedAt       DateTime        @default(now())
+  completedAt     DateTime?
+  duration        Int?
+
+  agent    Agent         @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  workflow Workflow      @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  stage    WorkflowStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  @@index([agentId, startedAt(sort: Desc)])
+  @@index([workflowId])
+}
+
+model AgentActivity {
+  id           String          @id @default(cuid())
+  agentId      String
+  agentName    String
+  workflowId   String?
+  activityType String
+  status       AgentStatusType @default(idle)
+  message      String          @db.Text
+  metadata     Json?
+  createdAt    DateTime        @default(now())
+
+  agent    Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  workflow Workflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+
+  @@index([agentId, createdAt(sort: Desc)])
+  @@index([workflowId, createdAt(sort: Desc)])
+}
+
+
 
