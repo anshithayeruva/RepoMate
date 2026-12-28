@@ -39,16 +39,21 @@ const PRIMARY_NAV: NavEntry[] = [
     matchPrefix: "/repositories",
     icon: <FolderGit2 size={17} />,
   },
+  {
+    label: "Bug Investigation",
+    href: "/bug-investigation/issues",
+    matchPrefix: "/bug-investigation",
+    icon: <Bug size={17} />,
+  },
+];
+
+const BUG_INVESTIGATION_SUBNAV = [
+  { label: "Issues", href: "/bug-investigation/issues" },
+  { label: "Root Cause Analysis", href: "/bug-investigation/root-cause" },
+  { label: "Affected Modules", href: "/bug-investigation/affected-modules" },
 ];
 
 const UPCOMING_NAV: NavEntry[] = [
-  {
-    label: "Bug Investigation",
-    href: "/bug-investigation",
-    matchPrefix: "/bug-investigation",
-    icon: <Bug size={17} />,
-    upcoming: true,
-  },
   {
     label: "Fixes & Testing",
     href: "/fixes-testing",
@@ -76,6 +81,10 @@ function getBreadcrumbs(pathname: string): string[] {
     dependencies: "Dependencies",
     search: "Semantic Search",
     "bug-investigation": "Bug Investigation",
+    issues: "Issues",
+    analysis: "AI Bug Analysis",
+    "root-cause": "Root Cause Analysis",
+    "affected-modules": "Affected Modules",
     "fixes-testing": "Fixes & Testing",
     agents: "AI Agents",
     settings: "Settings",
@@ -119,22 +128,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <nav className={styles.nav} aria-label="Main navigation">
           <div>
-            <p className={styles.sectionLabel}>Module 1 · Active</p>
+            <p className={styles.sectionLabel}>Active Modules</p>
             <div className={styles.navList}>
               {PRIMARY_NAV.map((item) => {
                 const active = pathname.startsWith(item.matchPrefix);
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setSidebarOpen(false)}
-                    className={`${styles.navItem} ${active ? styles.navItemActive : ""}`}
-                  >
-                    <span className={styles.navItemLeft}>
-                      {item.icon}
-                      <span>{item.label}</span>
-                    </span>
-                  </Link>
+                  <React.Fragment key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setSidebarOpen(false)}
+                      className={`${styles.navItem} ${active ? styles.navItemActive : ""}`}
+                    >
+                      <span className={styles.navItemLeft}>
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </span>
+                    </Link>
+                    {item.matchPrefix === "/bug-investigation" && (
+                      <div style={{ paddingLeft: 28, display: "flex", flexDirection: "column", gap: 2 }}>
+                        {BUG_INVESTIGATION_SUBNAV.map((sub) => {
+                          const subActive = pathname.startsWith(sub.href);
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              onClick={() => setSidebarOpen(false)}
+                              className={`${styles.navItem} ${subActive ? styles.navItemActive : ""}`}
+                              style={{ fontSize: 13, padding: "6px 10px" }}
+                            >
+                              <span>{sub.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </React.Fragment>
                 );
               })}
             </div>
