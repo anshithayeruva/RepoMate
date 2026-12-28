@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { prisma, querySimilarCodeChunks, upsertCodeEmbedding } from "@repomate/database";
+import { prisma, querySimilarCodeChunks, upsertCodeEmbeddingsBatch } from "@repomate/database";
 import type {
   SemanticSearchFilters,
   SemanticSearchResponse,
@@ -75,7 +75,48 @@ export class SearchService {
     return vector.map((v) => v / norm);
   }
 
-  public async indexRepositoryEmbeddings(repositoryId: string): Promise<number> {
+  public async generateEmbeddingsBatch(texts: string[]): Promise<number[][]> {
+    const cleaned = texts.map((t) => t.trim().slice(0, 8000) || "empty");
+
+    if (env.OPENAI_API_KEY && cleaned.length > 0) {
+      try {
+        const res = await fetch("https://api.openai.com/v1/embeddings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: env.EMBEDDING_MODEL,
+            input: cleaned,
+            dimensions: env.EMBEDDING_DIMENSIONS,
+          }),
+        });
+
+        if (res.ok) {
+          const body = (await res.json()) as {
+            data?: Array<{ index: number; embedding: number[] }>;
+          };
+          if (Array.isArray(body.data) && body.data.length === cleaned.length) {
+            return body.data
+              .sort((a, b) => a.index - b.index)
+              .map((d) => d.embedding);
+          }
+        }
+      } catch (err) {
+        logger.warn("OpenAI batch embedding request failed; falling back to local vectors", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    return cleaned.map((text) => this.createDeterministicVector(text, env.EMBEDDING_DIMENSIONS));
+  }
+
+  public async indexRepositoryEmbeddings(
+    repositoryId: string,
+    onProgress?: (stored: number, total: number) => Promise<void>
+  ): Promise<number> {
     const chunks = await prisma.codeChunk.findMany({
       where: { repositoryId },
       select: {
@@ -88,18 +129,32 @@ export class SearchService {
       },
     });
 
+    const batchSize = 50;
+    const model = env.OPENAI_API_KEY ? env.EMBEDDING_MODEL : "repomate-local-hash-v1";
     let stored = 0;
-    for (const chunk of chunks) {
-      const input = `${chunk.symbolKind} ${chunk.symbolName} in ${chunk.filePath}\n${chunk.summary}\n${chunk.content}`;
-      const vector = await this.generateEmbedding(input);
-      await upsertCodeEmbedding({
-        repositoryId,
-        chunkId: chunk.id,
-        model: env.OPENAI_API_KEY ? env.EMBEDDING_MODEL : "repomate-local-hash-v1",
-        dimensions: env.EMBEDDING_DIMENSIONS,
-        vector,
-      });
-      stored += 1;
+
+    for (let i = 0; i < chunks.length; i += batchSize) {
+      const batch = chunks.slice(i, i + batchSize);
+      const inputs = batch.map(
+        (chunk) =>
+          `${chunk.symbolKind} ${chunk.symbolName} in ${chunk.filePath}\n${chunk.summary}\n${chunk.content}`
+      );
+      const vectors = await this.generateEmbeddingsBatch(inputs);
+
+      await upsertCodeEmbeddingsBatch(
+        batch.map((chunk, idx) => ({
+          repositoryId,
+          chunkId: chunk.id,
+          model,
+          dimensions: env.EMBEDDING_DIMENSIONS,
+          vector: vectors[idx],
+        }))
+      );
+
+      stored += batch.length;
+      if (onProgress) {
+        await onProgress(stored, chunks.length);
+      }
     }
 
     return stored;

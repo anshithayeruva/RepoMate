@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import zlib from "zlib";
 import type { GitHubRepoMetadata } from "@repomate/shared";
 import { env } from "../../config/env";
 import { BadRequestError, ExternalServiceError, UnauthorizedError } from "../../utils/errors";
@@ -266,6 +267,92 @@ export class GitHubService {
     }
 
     return data.content;
+  }
+
+  /**
+   * Downloads the entire repository tarball in a single request and extracts file contents in memory.
+   */
+  public async getRepositoryArchiveFiles(
+    owner: string,
+    repo: string,
+    branch: string,
+    explicitToken?: string
+  ): Promise<Array<{ path: string; sizeBytes: number; content: string }>> {
+    const token = await this.resolveAuthToken(owner, repo, explicitToken);
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "RepoMate-Backend",
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(
+      `${env.GITHUB_API_URL}/repos/${owner}/${repo}/tarball/${encodeURIComponent(branch)}`,
+      { headers, redirect: "follow" }
+    );
+
+    if (!response.ok) {
+      throw new ExternalServiceError(
+        `Failed to download repository archive (${response.status})`,
+        response.status
+      );
+    }
+
+    const compressed = Buffer.from(await response.arrayBuffer());
+    const tar = zlib.gunzipSync(compressed);
+    const files: Array<{ path: string; sizeBytes: number; content: string }> = [];
+
+    let offset = 0;
+    let paxPathOverride: string | null = null;
+
+    while (offset + 512 <= tar.length) {
+      const header = tar.subarray(offset, offset + 512);
+      const isZeroBlock = header.every((b) => b === 0);
+      if (isZeroBlock) break;
+
+      const rawName = header.subarray(0, 100).toString("utf8").replace(/\0.*$/, "");
+      const rawSize = header.subarray(124, 136).toString("utf8").replace(/\0.*$/, "").trim();
+      const typeFlag = String.fromCharCode(header[156]);
+      const prefix = header.subarray(345, 500).toString("utf8").replace(/\0.*$/, "");
+      const size = rawSize ? parseInt(rawSize, 8) : 0;
+
+      offset += 512;
+      const dataBlocksBytes = Math.ceil(size / 512) * 512;
+      const fileData = tar.subarray(offset, offset + size);
+      offset += dataBlocksBytes;
+
+      if (typeFlag === "x") {
+        const paxText = fileData.toString("utf8");
+        const pathMatch = paxText.match(/\d+\s+path=([^\n]+)/);
+        if (pathMatch) {
+          paxPathOverride = pathMatch[1];
+        }
+        continue;
+      }
+
+      const fullEntryName = paxPathOverride ?? (prefix ? `${prefix}/${rawName}` : rawName);
+      paxPathOverride = null;
+
+      if (typeFlag !== "0" && typeFlag !== "\0") {
+        continue;
+      }
+
+      const slashIdx = fullEntryName.indexOf("/");
+      const repoRelPath = slashIdx >= 0 ? fullEntryName.slice(slashIdx + 1) : fullEntryName;
+      if (!repoRelPath || fileData.includes(0)) {
+        continue;
+      }
+
+      files.push({
+        path: repoRelPath,
+        sizeBytes: size,
+        content: fileData.toString("utf8"),
+      });
+    }
+
+    return files;
   }
 }
 

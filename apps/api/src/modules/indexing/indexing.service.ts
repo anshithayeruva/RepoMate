@@ -130,7 +130,7 @@ export class IndexingService {
       throw new NotFoundError(`Repository "${repoId}" not found`);
     }
 
-    if (this.activeJobs.has(repo.id) || repo.status === "indexing") {
+    if (this.activeJobs.has(repo.id)) {
       throw new ConflictError(`Repository "${repo.fullName}" is already being indexed.`);
     }
 
@@ -304,7 +304,7 @@ export class IndexingService {
 
         setStage("cloning", "completed", { durationMs: Date.now() - stage1Start });
 
-        // Stage 2: File Discovery
+        // Stage 2: File Discovery (single-request tarball download with per-file fallback)
         const stage2Start = Date.now();
         setStage("scanning", "active", { totalItems: supportedEntries.length, itemsProcessed: 0 });
         logs.push(
@@ -323,52 +323,83 @@ export class IndexingService {
           logs,
         });
 
-        const concurrency = 6;
-        for (let i = 0; i < supportedEntries.length; i += concurrency) {
-          const batch = supportedEntries.slice(i, i + concurrency);
-          const loaded = await Promise.all(
-            batch.map(async (entry) => {
-              try {
-                const content = await githubService.getFileContent(
-                  owner,
-                  repoName,
-                  entry.path,
-                  branch,
-                  accessToken
-                );
-                return {
-                  path: entry.path,
-                  sizeBytes: entry.size ?? Buffer.byteLength(content, "utf8"),
-                  content,
-                };
-              } catch (err) {
-                warningsCount += 1;
-                logs.push(
-                  this.createLog(
-                    "warn",
-                    "scanning",
-                    `Skipped ${entry.path}: ${err instanceof Error ? err.message : "read error"}`
-                  )
-                );
-                return null;
-              }
-            })
+        try {
+          const archiveFiles = await githubService.getRepositoryArchiveFiles(
+            owner,
+            repoName,
+            branch,
+            accessToken
           );
-
-          for (const item of loaded) {
-            if (item) snapshots.push(item);
-          }
-
+          snapshots = archiveFiles.filter((f) => isSupportedSourceFile(f.path, f.sizeBytes));
           setStage("scanning", "active", {
-            itemsProcessed: Math.min(i + concurrency, supportedEntries.length),
+            itemsProcessed: snapshots.length,
             totalItems: supportedEntries.length,
           });
+        } catch (archiveErr) {
+          logs.push(
+            this.createLog(
+              "warn",
+              "scanning",
+              `Archive download fallback (${archiveErr instanceof Error ? archiveErr.message : "error"}); fetching files in batches...`
+            )
+          );
+          await this.updateJobProgress(jobId, { logs });
+
+          const concurrency = 6;
+          for (let i = 0; i < supportedEntries.length; i += concurrency) {
+            const batch = supportedEntries.slice(i, i + concurrency);
+            const loaded = await Promise.all(
+              batch.map(async (entry) => {
+                try {
+                  const content = await githubService.getFileContent(
+                    owner,
+                    repoName,
+                    entry.path,
+                    branch,
+                    accessToken
+                  );
+                  return {
+                    path: entry.path,
+                    sizeBytes: entry.size ?? Buffer.byteLength(content, "utf8"),
+                    content,
+                  };
+                } catch (err) {
+                  warningsCount += 1;
+                  logs.push(
+                    this.createLog(
+                      "warn",
+                      "scanning",
+                      `Skipped ${entry.path}: ${err instanceof Error ? err.message : "read error"}`
+                    )
+                  );
+                  return null;
+                }
+              })
+            );
+
+            for (const item of loaded) {
+              if (item) snapshots.push(item);
+            }
+
+            const processedCount = Math.min(i + concurrency, supportedEntries.length);
+            setStage("scanning", "active", {
+              itemsProcessed: processedCount,
+              totalItems: supportedEntries.length,
+            });
+            await this.updateJobProgress(jobId, {
+              filesProcessed: snapshots.length,
+              warningsCount,
+              progress: Math.min(40, 25 + Math.round((processedCount / Math.max(1, supportedEntries.length)) * 15)),
+              stages,
+              logs,
+            });
+          }
         }
 
         setStage("scanning", "completed", {
           durationMs: Date.now() - stage2Start,
           itemsProcessed: snapshots.length,
-          totalItems: supportedEntries.length,
+          totalItems: snapshots.length,
         });
       } else if (repo.provider === "local") {
         setStage("cloning", "completed", { durationMs: Date.now() - stage1Start });
@@ -409,14 +440,29 @@ export class IndexingService {
       let totalSymbols = 0;
       let totalChunks = 0;
       const langStatsMap = new Map<string, { files: number; lines: number }>();
-      const fileImports: Array<{ fileId: string; filePath: string; imports: ExtractedImport[] }> = [];
+
+      const parsedFiles: Array<{
+        path: string;
+        name: string;
+        directory: string;
+        language: string;
+        sizeBytes: number;
+        lines: number;
+        symbolCount: number;
+        contentHash: string;
+        content: string;
+        symbols: Awaited<ReturnType<typeof parserService.parseSource>>["symbols"];
+        chunks: Awaited<ReturnType<typeof parserService.parseSource>>["chunks"];
+        imports: ExtractedImport[];
+      }> = [];
 
       for (let i = 0; i < snapshots.length; i += 1) {
         const snap = snapshots[i];
+        const safeContent = snap.content.replace(/\0/g, "");
         const language = detectLanguage(snap.path);
         const directory = getTopDirectory(snap.path);
-        const linesCount = snap.content ? snap.content.split(/\r?\n/).length : 0;
-        const contentHash = crypto.createHash("sha256").update(snap.content).digest("hex");
+        const linesCount = safeContent ? safeContent.split(/\r?\n/).length : 0;
+        const contentHash = crypto.createHash("sha256").update(safeContent).digest("hex");
 
         totalLines += linesCount;
         const langEntry = langStatsMap.get(language) ?? { files: 0, lines: 0 };
@@ -424,72 +470,26 @@ export class IndexingService {
         langEntry.lines += linesCount;
         langStatsMap.set(language, langEntry);
 
-        const parsed = await parserService.parseSource(snap.path, snap.content, language);
+        const parsed = await parserService.parseSource(snap.path, safeContent, language);
+        totalSymbols += parsed.symbols.length;
+        totalChunks += parsed.chunks.length;
 
-        const dbFile = await prisma.indexedFile.create({
-          data: {
-            repositoryId: repo.id,
-            path: snap.path,
-            name: path.posix.basename(snap.path),
-            directory,
-            language,
-            sizeBytes: snap.sizeBytes,
-            lines: linesCount,
-            symbolCount: parsed.symbols.length,
-            contentHash,
-            content: snap.content,
-            indexed: true,
-          },
-        });
-
-        if (parsed.symbols.length > 0) {
-          await prisma.codeSymbol.createMany({
-            data: parsed.symbols.map((sym) => ({
-              repositoryId: repo.id,
-              fileId: dbFile.id,
-              name: sym.name,
-              kind: sym.kind,
-              filePath: snap.path,
-              module: directory,
-              lineStart: sym.lineStart,
-              lineEnd: sym.lineEnd,
-              complexity: sym.complexity,
-              exported: sym.exported,
-              signature: sym.signature,
-              description: sym.description,
-              referencesCount: 0,
-            })),
-          });
-          totalSymbols += parsed.symbols.length;
-        }
-
-        if (parsed.chunks.length > 0) {
-          await prisma.codeChunk.createMany({
-            data: parsed.chunks.map((chunk) => ({
-              repositoryId: repo.id,
-              fileId: dbFile.id,
-              filePath: snap.path,
-              symbolName: chunk.symbolName,
-              symbolKind: chunk.symbolKind,
-              language,
-              directory,
-              lineStart: chunk.lineStart,
-              lineEnd: chunk.lineEnd,
-              content: chunk.content,
-              summary: chunk.summary,
-              tokenCount: chunk.tokenCount,
-            })),
-          });
-          totalChunks += parsed.chunks.length;
-        }
-
-        fileImports.push({
-          fileId: dbFile.id,
-          filePath: snap.path,
+        parsedFiles.push({
+          path: snap.path,
+          name: path.posix.basename(snap.path),
+          directory,
+          language,
+          sizeBytes: snap.sizeBytes,
+          lines: linesCount,
+          symbolCount: parsed.symbols.length,
+          contentHash,
+          content: safeContent,
+          symbols: parsed.symbols,
+          chunks: parsed.chunks,
           imports: parsed.imports,
         });
 
-        if ((i + 1) % 20 === 0 || i + 1 === snapshots.length) {
+        if ((i + 1) % 40 === 0 || i + 1 === snapshots.length) {
           setStage("parsing_ast", "active", {
             itemsProcessed: i + 1,
             totalItems: snapshots.length,
@@ -498,11 +498,131 @@ export class IndexingService {
             filesProcessed: i + 1,
             symbolsExtracted: totalSymbols,
             chunksGenerated: totalChunks,
-            progress: Math.min(70, 45 + Math.round(((i + 1) / Math.max(1, snapshots.length)) * 25)),
+            progress: Math.min(62, 45 + Math.round(((i + 1) / Math.max(1, snapshots.length)) * 17)),
             stages,
           });
         }
       }
+
+      const fileBatchSize = 100;
+      for (let i = 0; i < parsedFiles.length; i += fileBatchSize) {
+        const batch = parsedFiles.slice(i, i + fileBatchSize);
+        await prisma.indexedFile.createMany({
+          data: batch.map((f) => ({
+            repositoryId: repo.id,
+            path: f.path,
+            name: f.name,
+            directory: f.directory,
+            language: f.language,
+            sizeBytes: f.sizeBytes,
+            lines: f.lines,
+            symbolCount: f.symbolCount,
+            contentHash: f.contentHash,
+            content: f.content,
+            indexed: true,
+          })),
+          skipDuplicates: true,
+        });
+      }
+
+      const insertedFiles = await prisma.indexedFile.findMany({
+        where: { repositoryId: repo.id },
+        select: { id: true, path: true },
+      });
+      const pathToFileId = new Map<string, string>(
+        insertedFiles.map((f: { id: string; path: string }) => [f.path, f.id])
+      );
+
+      const symbolRows: Array<{
+        repositoryId: string;
+        fileId: string;
+        name: string;
+        kind: "class" | "function" | "interface" | "type" | "hook" | "component" | "service" | "constant";
+        filePath: string;
+        module: string;
+        lineStart: number;
+        lineEnd: number;
+        complexity: number;
+        exported: boolean;
+        signature: string;
+        description: string;
+        referencesCount: number;
+      }> = [];
+
+      const chunkRows: Array<{
+        repositoryId: string;
+        fileId: string;
+        filePath: string;
+        symbolName: string;
+        symbolKind: "class" | "function" | "interface" | "type" | "hook" | "component" | "service" | "constant";
+        language: string;
+        directory: string;
+        lineStart: number;
+        lineEnd: number;
+        content: string;
+        summary: string;
+        tokenCount: number;
+      }> = [];
+
+      const fileImports: Array<{ fileId: string; filePath: string; imports: ExtractedImport[] }> = [];
+
+      for (const f of parsedFiles) {
+        const fileId = pathToFileId.get(f.path);
+        if (!fileId) continue;
+
+        for (const sym of f.symbols) {
+          symbolRows.push({
+            repositoryId: repo.id,
+            fileId,
+            name: sym.name,
+            kind: sym.kind,
+            filePath: f.path,
+            module: f.directory,
+            lineStart: sym.lineStart,
+            lineEnd: sym.lineEnd,
+            complexity: sym.complexity,
+            exported: sym.exported,
+            signature: sym.signature.replace(/\0/g, ""),
+            description: sym.description,
+            referencesCount: 0,
+          });
+        }
+
+        for (const chunk of f.chunks) {
+          chunkRows.push({
+            repositoryId: repo.id,
+            fileId,
+            filePath: f.path,
+            symbolName: chunk.symbolName,
+            symbolKind: chunk.symbolKind,
+            language: f.language,
+            directory: f.directory,
+            lineStart: chunk.lineStart,
+            lineEnd: chunk.lineEnd,
+            content: chunk.content.replace(/\0/g, ""),
+            summary: chunk.summary,
+            tokenCount: chunk.tokenCount,
+          });
+        }
+
+        fileImports.push({ fileId, filePath: f.path, imports: f.imports });
+      }
+
+      const rowBatchSize = 500;
+      for (let i = 0; i < symbolRows.length; i += rowBatchSize) {
+        await prisma.codeSymbol.createMany({ data: symbolRows.slice(i, i + rowBatchSize) });
+      }
+      for (let i = 0; i < chunkRows.length; i += rowBatchSize) {
+        await prisma.codeChunk.createMany({ data: chunkRows.slice(i, i + rowBatchSize) });
+      }
+
+      await this.updateJobProgress(jobId, {
+        progress: 70,
+        filesProcessed: snapshots.length,
+        symbolsExtracted: totalSymbols,
+        chunksGenerated: totalChunks,
+        stages,
+      });
 
       setStage("parsing_ast", "completed", {
         durationMs: Date.now() - stage3Start,
@@ -545,7 +665,17 @@ export class IndexingService {
         logs,
       });
 
-      const embeddingsStored = await searchService.indexRepositoryEmbeddings(repo.id);
+      const embeddingsStored = await searchService.indexRepositoryEmbeddings(
+        repo.id,
+        async (stored, total) => {
+          setStage("embedding", "active", { itemsProcessed: stored, totalItems: total });
+          await this.updateJobProgress(jobId, {
+            embeddingsStored: stored,
+            progress: Math.min(98, 85 + Math.round((stored / Math.max(1, total)) * 13)),
+            stages,
+          });
+        }
+      );
       setStage("embedding", "completed", {
         durationMs: Date.now() - stage5Start,
         itemsProcessed: embeddingsStored,
