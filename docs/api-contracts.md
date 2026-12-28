@@ -402,3 +402,84 @@ Executes pgvector cosine-similarity semantic search over indexed code chunks.
   ]
 }
 ```
+
+---
+
+## 8. Module 2: Bug Investigation
+
+Base path: `/api/bug-investigation`
+
+### 8.1 GitHub Issues
+
+#### `GET /api/bug-investigation/issues` & `GET /api/bug-investigation/repositories/:repositoryId/issues`
+Lists synchronized GitHub issues (excluding pull requests) with filtering and pagination.
+
+**Query Parameters**
+- `repositoryId` (optional when using `/issues`)
+- `status`: `all | open | closed | in_progress | investigated`
+- `priority`: `all | critical | high | medium | low`
+- `search`: keyword or issue number
+- `page` (default `1`), `limit` (default `30`, max `100`)
+
+**Response `200 OK`**
+Returns `GitHubIssue[]`.
+
+#### `GET /api/bug-investigation/issues/:issueId` & `GET /api/bug-investigation/repositories/:repositoryId/issues/:issueNumber`
+Fetches a single issue by internal ID or GitHub issue number.
+
+**Headers (optional)**: `X-GitHub-Token`
+
+#### `GET /api/bug-investigation/repositories/:repositoryId/issues/:issueNumber/comments`
+Fetches and caches GitHub issue discussion comments (`GitHubIssueComment[]`).
+
+#### `POST /api/bug-investigation/issues/sync` & `POST /api/bug-investigation/repositories/:repositoryId/issues/sync`
+Synchronizes GitHub issues for a connected repository into PostgreSQL (excluding pull requests).
+
+**Request Body**
+```json
+{
+  "repositoryId": "cm5...",
+  "state": "all"
+}
+```
+
+### 8.2 Bug Analysis & LangGraph Orchestration
+
+#### `POST /api/bug-investigation/analysis/start` & `POST /api/bug-investigation/issues/:issueId/investigate`
+Starts an asynchronous 9-stage LangGraph.js bug investigation (rate-limited: 15 requests/min).
+
+**Request Body**
+```json
+{
+  "issueId": "cm5issue...",
+  "repositoryId": "cm5repo..."
+}
+```
+
+**Response `202 Accepted`**
+Returns `IssueInvestigation` with `status: "pending"` and 9 stage records.
+
+**Error Responses**
+- `404 NOT_FOUND`: Issue or repository not found
+- `409 CONFLICT`: Investigation already running for this issue
+- `429 RATE_LIMIT_EXCEEDED`: Rate limit exceeded
+
+#### `GET /api/bug-investigation/analysis/:issueId` & `GET /api/bug-investigation/investigations/:investigationId`
+Returns the `IssueInvestigation` state, stages, timeline, and `BugAnalysisReport`.
+
+#### `GET /api/bug-investigation/investigations/:investigationId/progress`
+Returns lightweight stage progress and timeline summary.
+
+#### `GET /api/bug-investigation/analysis/:issueId/stream` & `GET /api/bug-investigation/investigations/:investigationId/stream`
+Server-Sent Events (`text/event-stream`) stream emitting `IssueInvestigation` JSON snapshots as each LangGraph stage transitions.
+
+### 8.3 Root Cause Analysis
+
+#### `GET /api/bug-investigation/root-cause/:issueId` & `GET /api/bug-investigation/investigations/:investigationId/root-cause`
+Returns the `RootCauseReport` with verified code evidence, triggering conditions, confidence score, and `evidenceVerificationStatus` (`verified | partially_verified | hypothesis_only | insufficient_evidence`).
+
+### 8.4 Affected Modules
+
+#### `GET /api/bug-investigation/affected-modules/:issueId` & `GET /api/bug-investigation/investigations/:investigationId/affected-modules`
+Returns `ImpactAnalysis` computed by traversing Module 1's dependency graph (direct and indirect reverse dependencies, impact levels, and graph nodes/edges).
+

@@ -51,6 +51,29 @@ interface GitHubContentApiResponse {
   size?: number;
 }
 
+export interface GitHubIssueApiItem {
+  id: number;
+  number: number;
+  title: string;
+  body: string | null;
+  state: "open" | "closed";
+  html_url: string;
+  user: { login: string } | null;
+  labels: Array<{ name?: string } | string>;
+  assignees: Array<{ login: string }>;
+  comments: number;
+  created_at: string;
+  updated_at: string;
+  pull_request?: unknown;
+}
+
+export interface GitHubIssueCommentApiItem {
+  id: number;
+  body: string | null;
+  user: { login: string } | null;
+  created_at: string;
+}
+
 export class GitHubService {
   public parseRepoIdentifier(urlOrSlug: string): ParsedGitHubRepo {
     const trimmed = urlOrSlug.trim().replace(/\.git$/i, "").replace(/\/+$/, "");
@@ -353,6 +376,61 @@ export class GitHubService {
     }
 
     return files;
+  }
+
+  public async listRepositoryIssues(
+    owner: string,
+    repo: string,
+    options: { state?: "open" | "closed" | "all"; page?: number; perPage?: number } = {},
+    explicitToken?: string
+  ): Promise<GitHubIssueApiItem[]> {
+    const state = options.state ?? "all";
+    const page = options.page ?? 1;
+    const perPage = options.perPage ?? 50;
+
+    const items = await this.requestGitHub<GitHubIssueApiItem[]>(
+      `/repos/${owner}/${repo}/issues?state=${state}&page=${page}&per_page=${perPage}&sort=updated&direction=desc`,
+      owner,
+      repo,
+      explicitToken
+    );
+
+    // GitHub's /issues endpoint includes PRs; exclude pull requests for bug investigation
+    return items.filter((item) => !item.pull_request);
+  }
+
+  public async getIssue(
+    owner: string,
+    repo: string,
+    issueNumber: number,
+    explicitToken?: string
+  ): Promise<GitHubIssueApiItem> {
+    const item = await this.requestGitHub<GitHubIssueApiItem>(
+      `/repos/${owner}/${repo}/issues/${issueNumber}`,
+      owner,
+      repo,
+      explicitToken
+    );
+
+    if (item.pull_request) {
+      throw new BadRequestError(`#${issueNumber} is a pull request, not a bug issue.`);
+    }
+
+    return item;
+  }
+
+  public async getIssueComments(
+    owner: string,
+    repo: string,
+    issueNumber: number,
+    explicitToken?: string
+  ): Promise<GitHubIssueCommentApiItem[]> {
+    return this.requestGitHub<GitHubIssueCommentApiItem[]>(
+      `/repos/${owner}/${repo}/issues/${issueNumber}/comments?per_page=100`,
+      owner,
+      repo,
+      explicitToken
+    );
   }
 }
 
