@@ -1,16 +1,14 @@
-import { apiRequest, isMockMode } from "./api";
-import { MOCK_PROPOSED_FIXES } from "./fixes-testing.mock";
+import { ApiClientError, apiRequest } from "./api";
 import type { FixApproval, ProposedFix } from "@/types";
 
 export async function getFixById(fixId: string): Promise<ProposedFix | null> {
-  if (isMockMode()) {
-    return MOCK_PROPOSED_FIXES.find((f) => f.id === fixId) ?? MOCK_PROPOSED_FIXES[0] ?? null;
-  }
-
   try {
     return await apiRequest<ProposedFix>(`/fixes-testing/fixes/${encodeURIComponent(fixId)}`);
-  } catch {
-    return MOCK_PROPOSED_FIXES.find((f) => f.id === fixId) ?? MOCK_PROPOSED_FIXES[0] ?? null;
+  } catch (err) {
+    if (err instanceof ApiClientError && err.status === 404) {
+      return null;
+    }
+    throw err;
   }
 }
 
@@ -19,29 +17,11 @@ export async function submitFixApproval(
   decision: "approved" | "rejected",
   comment?: string
 ): Promise<FixApproval> {
-  if (isMockMode()) {
-    return {
-      status: decision,
-      reviewedAt: new Date().toISOString(),
-      comment,
-      appliedByBackend: false,
-    };
-  }
-
-  try {
-    return await apiRequest<FixApproval>(
-      `/fixes-testing/fixes/${encodeURIComponent(fixId)}/approval`,
-      {
-        method: "POST",
-        body: { decision, comment },
-      }
-    );
-  } catch {
-    return {
-      status: decision,
-      reviewedAt: new Date().toISOString(),
-      comment,
-      appliedByBackend: false,
-    };
-  }
+  return apiRequest<FixApproval>(
+    `/fixes-testing/fixes/${encodeURIComponent(fixId)}/approval`,
+    {
+      method: "POST",
+      body: { decision, comment },
+    }
+  );
 }

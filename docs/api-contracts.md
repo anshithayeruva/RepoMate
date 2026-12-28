@@ -483,3 +483,42 @@ Returns the `RootCauseReport` with verified code evidence, triggering conditions
 #### `GET /api/bug-investigation/affected-modules/:issueId` & `GET /api/bug-investigation/investigations/:investigationId/affected-modules`
 Returns `ImpactAnalysis` computed by traversing Module 1's dependency graph (direct and indirect reverse dependencies, impact levels, and graph nodes/edges).
 
+---
+
+## 9. Module 3: Fixes & Testing
+
+Base path: `/api/fixes-testing`
+
+### 9.1 AI Fix Generation
+
+- `POST /api/fixes-testing/investigations/:investigationId/generate-fix` & `POST /api/fixes-testing/fixes/generate` — Generates a minimal, validated `ProposedFix` (`status: "proposed"`, `approval.status: "pending"`). Rate-limited.
+- `GET /api/fixes-testing/fixes?issueId=...` & `GET /api/fixes-testing/investigations/:investigationId/fixes` — Lists proposed fixes.
+- `GET /api/fixes-testing/fixes/:fixId` — Returns a single `ProposedFix` with diffs and approval state.
+- `POST /api/fixes-testing/fixes/:fixId/regenerate` — Creates a new versioned `ProposedFix`.
+
+### 9.2 Code Changes & Approval
+
+- `GET /api/fixes-testing/fixes/:fixId/diff` — Returns structured `FixDiffResponse` (`files`, `unifiedDiff`, `lines`, `statistics`).
+- `GET /api/fixes-testing/fixes/:fixId/files` — Returns `FixFileChange[]`.
+- `GET /api/fixes-testing/fixes/:fixId/files/:fileId` — Returns a single `FixFileChange`.
+- `POST /api/fixes-testing/fixes/:fixId/approval` (body: `{ "decision": "approved" | "rejected", "comment": "..." }`), `POST /api/fixes-testing/fixes/:fixId/approve`, `POST /api/fixes-testing/fixes/:fixId/reject` — Records explicit human review and audit log (`FixReview`).
+
+### 9.3 Automated Test Generation
+
+- `POST /api/fixes-testing/fixes/:fixId/generate-tests` & `POST /api/fixes-testing/tests/generate` — Detects framework (`vitest`, `jest`, `mocha`, `node:test`) and generates unit, regression, and edge-case tests (`GeneratedTest[]`).
+- `GET /api/fixes-testing/fixes/:fixId/tests` & `GET /api/fixes-testing/tests?fixId=...` — Lists generated tests for a fix.
+- `GET /api/fixes-testing/tests/:testId` — Returns a single `GeneratedTest`.
+- `POST /api/fixes-testing/tests/:testId/approve` — Marks a generated test as approved.
+- `GET /api/fixes-testing/suites?repositoryId=...` — Lists `TestSuite[]`.
+
+### 9.4 Isolated Test Execution (Docker Sandbox)
+
+- `POST /api/fixes-testing/fixes/:fixId/execute-tests` & `POST /api/fixes-testing/executions/run` — Executes approved fix + tests inside an isolated Docker container (`--network=none`, `--cpus=1`, `--memory=512m`, `--user=1000:1000`, 60s timeout). Requires explicit fix approval. Rate-limited.
+- `GET /api/fixes-testing/executions?fixId=...` — Lists `TestExecution[]`.
+- `GET /api/fixes-testing/executions/:executionId` — Returns `TestExecution` with results and logs.
+- `GET /api/fixes-testing/executions/:executionId/results` — Returns `TestResult[]`.
+- `GET /api/fixes-testing/executions/:executionId/logs` — Returns `TestExecutionLog[]`.
+- `POST /api/fixes-testing/executions/:executionId/cancel` — Cancels a running execution and removes its container.
+- `GET /api/fixes-testing/executions/:executionId/stream` — Server-Sent Events (`text/event-stream`) stream of `TestExecution` progress.
+
+
