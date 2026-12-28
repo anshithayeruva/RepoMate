@@ -51,6 +51,12 @@ const PRIMARY_NAV: NavEntry[] = [
     matchPrefix: "/fixes-testing",
     icon: <Wrench size={17} />,
   },
+  {
+    label: "AI Agents",
+    href: "/agents",
+    matchPrefix: "/agents",
+    icon: <Bot size={17} />,
+  },
 ];
 
 const BUG_INVESTIGATION_SUBNAV = [
@@ -66,15 +72,13 @@ const FIXES_TESTING_SUBNAV = [
   { label: "Test Execution", href: "/fixes-testing/test-execution" },
 ];
 
-const UPCOMING_NAV: NavEntry[] = [
-  {
-    label: "AI Agents",
-    href: "/agents",
-    matchPrefix: "/agents",
-    icon: <Bot size={17} />,
-    upcoming: true,
-  },
+const AGENTS_SUBNAV = [
+  { label: "Agents Overview", href: "/agents" },
+  { label: "Orchestrator", href: "/agents/orchestrator" },
+  { label: "Agent Activity", href: "/agents#activity" },
 ];
+
+const UPCOMING_NAV: NavEntry[] = [];
 
 function getBreadcrumbs(pathname: string): string[] {
   const segments = pathname.split("/").filter(Boolean);
@@ -97,6 +101,8 @@ function getBreadcrumbs(pathname: string): string[] {
     "test-generation": "Test Generation",
     "test-execution": "Test Execution",
     agents: "AI Agents",
+    orchestrator: "Orchestrator",
+    workflows: "Workflows",
     settings: "Settings",
   };
 
@@ -176,6 +182,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <div style={{ paddingLeft: 28, display: "flex", flexDirection: "column", gap: 2 }}>
                         {FIXES_TESTING_SUBNAV.map((sub) => {
                           const subActive = pathname.startsWith(sub.href);
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              onClick={() => setSidebarOpen(false)}
+                              className={`${styles.navItem} ${subActive ? styles.navItemActive : ""}`}
+                              style={{ fontSize: 13, padding: "6px 10px" }}
+                            >
+                              <span>{sub.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {item.matchPrefix === "/agents" && (
+                      <div style={{ paddingLeft: 28, display: "flex", flexDirection: "column", gap: 2 }}>
+                        {AGENTS_SUBNAV.map((sub) => {
+                          const subActive =
+                            sub.href === "/agents"
+                              ? pathname === "/agents"
+                              : pathname.startsWith(sub.href.split("#")[0]) && sub.href !== "/agents#activity";
                           return (
                             <Link
                               key={sub.href}
