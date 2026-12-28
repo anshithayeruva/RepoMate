@@ -1,0 +1,252 @@
+generator client {
+  provider        = "prisma-client-js"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [vector]
+}
+
+enum RepositoryStatus {
+  indexed
+  indexing
+  queued
+  error
+  not_indexed
+}
+
+enum RepositoryProvider {
+  github
+  gitlab
+  local
+}
+
+enum RepositoryVisibility {
+  private
+  public
+}
+
+enum IndexingStageKey {
+  cloning
+  scanning
+  parsing_ast
+  building_graph
+  embedding
+  completed
+  failed
+}
+
+enum IndexingTrigger {
+  manual
+  webhook
+  scheduled
+}
+
+enum SymbolKind {
+  class
+  function
+  interface
+  type
+  hook
+  component
+  service
+  constant
+}
+
+enum DependencyKind {
+  import
+  type_import
+  dynamic
+  runtime
+}
+
+enum DependencyTargetType {
+  internal
+  external
+}
+
+model Repository {
+  id                String               @id @default(cuid())
+  slug              String               @unique
+  name              String
+  fullName          String               @unique
+  description       String               @default("")
+  defaultBranch     String               @default("main")
+  provider          RepositoryProvider   @default(github)
+  url               String               @unique
+  visibility        RepositoryVisibility @default(public)
+  status            RepositoryStatus     @default(not_indexed)
+  primaryLanguage   String               @default("Unknown")
+  languages         Json                 @default("[]")
+  totalFiles        Int                  @default(0)
+  totalLines        Int                  @default(0)
+  totalSymbols      Int                  @default(0)
+  totalChunks       Int                  @default(0)
+  dependencyCount   Int                  @default(0)
+  circularDepsCount Int                  @default(0)
+  stars             Int?
+  lastCommitSha     String               @default("pending")
+  lastCommitMessage String               @default("")
+  lastIndexedAt     DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  indexingJobs  IndexingJob[]
+  indexedFiles  IndexedFile[]
+  codeChunks    CodeChunk[]
+  codeSymbols   CodeSymbol[]
+  dependencies  FileDependency[]
+  embeddings    CodeEmbedding[]
+
+  @@index([status])
+  @@index([fullName])
+}
+
+model IndexingJob {
+  id               String           @id @default(cuid())
+  repositoryId     String
+  commitSha        String           @default("pending")
+  branch           String           @default("main")
+  trigger          IndexingTrigger  @default(manual)
+  state            RepositoryStatus @default(queued)
+  progress         Int              @default(0)
+  currentStage     IndexingStageKey @default(cloning)
+  startedAt        DateTime         @default(now())
+  finishedAt       DateTime?
+  durationSec      Int              @default(0)
+  filesChanged     Int              @default(0)
+  filesProcessed   Int              @default(0)
+  totalFiles       Int              @default(0)
+  symbolsExtracted Int              @default(0)
+  chunksGenerated  Int              @default(0)
+  embeddingsStored Int              @default(0)
+  errorsCount      Int              @default(0)
+  warningsCount    Int              @default(0)
+  errorMessage     String?
+  stages           Json             @default("[]")
+  logs             Json             @default("[]")
+
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@index([repositoryId, startedAt(sort: Desc)])
+  @@index([state])
+}
+
+model IndexedFile {
+  id           String   @id @default(cuid())
+  repositoryId String
+  path         String
+  name         String
+  directory    String
+  language     String
+  sizeBytes    Int
+  lines        Int
+  symbolCount  Int      @default(0)
+  contentHash  String
+  content      String   @db.Text
+  indexed      Boolean  @default(true)
+  lastModified DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  repository   Repository       @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  chunks       CodeChunk[]
+  symbols      CodeSymbol[]
+  outgoingDeps FileDependency[] @relation("SourceFileDependencies")
+  incomingDeps FileDependency[] @relation("TargetFileDependencies")
+
+  @@unique([repositoryId, path])
+  @@index([repositoryId, language])
+  @@index([repositoryId, directory])
+}
+
+model CodeSymbol {
+  id              String     @id @default(cuid())
+  repositoryId    String
+  fileId          String
+  name            String
+  kind            SymbolKind
+  filePath        String
+  module          String
+  lineStart       Int
+  lineEnd         Int
+  complexity      Int        @default(1)
+  exported        Boolean    @default(false)
+  signature       String
+  description     String     @default("")
+  referencesCount Int        @default(0)
+  createdAt       DateTime   @default(now())
+
+  repository Repository  @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  file       IndexedFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([repositoryId, kind])
+  @@index([repositoryId, module])
+  @@index([fileId])
+}
+
+model CodeChunk {
+  id           String     @id @default(cuid())
+  repositoryId String
+  fileId       String
+  filePath     String
+  symbolName   String
+  symbolKind   SymbolKind
+  language     String
+  directory    String
+  lineStart    Int
+  lineEnd      Int
+  content      String     @db.Text
+  summary      String     @default("")
+  tokenCount   Int        @default(0)
+  createdAt    DateTime   @default(now())
+
+  repository Repository     @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  file       IndexedFile    @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  embedding  CodeEmbedding?
+
+  @@index([repositoryId, language])
+  @@index([repositoryId, directory])
+  @@index([fileId])
+}
+
+model FileDependency {
+  id           String               @id @default(cuid())
+  repositoryId String
+  sourceFileId String?
+  targetFileId String?
+  sourcePath   String
+  targetPath   String
+  targetType   DependencyTargetType @default(internal)
+  kind         DependencyKind       @default(import)
+  weight       Int                  @default(1)
+  isCircular   Boolean              @default(false)
+  createdAt    DateTime             @default(now())
+
+  repository Repository   @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  sourceFile IndexedFile? @relation("SourceFileDependencies", fields: [sourceFileId], references: [id], onDelete: Cascade)
+  targetFile IndexedFile? @relation("TargetFileDependencies", fields: [targetFileId], references: [id], onDelete: SetNull)
+
+  @@unique([repositoryId, sourcePath, targetPath, kind])
+  @@index([repositoryId, sourcePath])
+  @@index([repositoryId, targetPath])
+}
+
+model CodeEmbedding {
+  id           String                       @id @default(cuid())
+  repositoryId String
+  chunkId      String                       @unique
+  model        String                       @default("text-embedding-3-small")
+  dimensions   Int                          @default(1536)
+  vector       Unsupported("vector(1536)")
+  createdAt    DateTime                     @default(now())
+
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  chunk      CodeChunk  @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@index([repositoryId])
+}
