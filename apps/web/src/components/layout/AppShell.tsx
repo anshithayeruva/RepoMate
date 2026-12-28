@@ -45,6 +45,12 @@ const PRIMARY_NAV: NavEntry[] = [
     matchPrefix: "/bug-investigation",
     icon: <Bug size={17} />,
   },
+  {
+    label: "Fixes & Testing",
+    href: "/fixes-testing/fix-generation",
+    matchPrefix: "/fixes-testing",
+    icon: <Wrench size={17} />,
+  },
 ];
 
 const BUG_INVESTIGATION_SUBNAV = [
@@ -53,14 +59,14 @@ const BUG_INVESTIGATION_SUBNAV = [
   { label: "Affected Modules", href: "/bug-investigation/affected-modules" },
 ];
 
+const FIXES_TESTING_SUBNAV = [
+  { label: "AI Fix Generation", href: "/fixes-testing/fix-generation" },
+  { label: "Code Changes", href: "/fixes-testing/code-changes" },
+  { label: "Test Generation", href: "/fixes-testing/test-generation" },
+  { label: "Test Execution", href: "/fixes-testing/test-execution" },
+];
+
 const UPCOMING_NAV: NavEntry[] = [
-  {
-    label: "Fixes & Testing",
-    href: "/fixes-testing",
-    matchPrefix: "/fixes-testing",
-    icon: <Wrench size={17} />,
-    upcoming: true,
-  },
   {
     label: "AI Agents",
     href: "/agents",
@@ -86,6 +92,10 @@ function getBreadcrumbs(pathname: string): string[] {
     "root-cause": "Root Cause Analysis",
     "affected-modules": "Affected Modules",
     "fixes-testing": "Fixes & Testing",
+    "fix-generation": "AI Fix Generation",
+    "code-changes": "Code Changes",
+    "test-generation": "Test Generation",
+    "test-execution": "Test Execution",
     agents: "AI Agents",
     settings: "Settings",
   };
@@ -147,6 +157,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {item.matchPrefix === "/bug-investigation" && (
                       <div style={{ paddingLeft: 28, display: "flex", flexDirection: "column", gap: 2 }}>
                         {BUG_INVESTIGATION_SUBNAV.map((sub) => {
+                          const subActive = pathname.startsWith(sub.href);
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              onClick={() => setSidebarOpen(false)}
+                              className={`${styles.navItem} ${subActive ? styles.navItemActive : ""}`}
+                              style={{ fontSize: 13, padding: "6px 10px" }}
+                            >
+                              <span>{sub.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {item.matchPrefix === "/fixes-testing" && (
+                      <div style={{ paddingLeft: 28, display: "flex", flexDirection: "column", gap: 2 }}>
+                        {FIXES_TESTING_SUBNAV.map((sub) => {
                           const subActive = pathname.startsWith(sub.href);
                           return (
                             <Link
