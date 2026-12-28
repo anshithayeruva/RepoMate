@@ -101,6 +101,8 @@ model Repository {
   codeSymbols   CodeSymbol[]
   dependencies  FileDependency[]
   embeddings    CodeEmbedding[]
+  issues        GitHubIssue[]
+  investigations BugInvestigation[]
 
   @@index([status])
   @@index([fullName])
@@ -250,3 +252,218 @@ model CodeEmbedding {
 
   @@index([repositoryId])
 }
+
+// ==========================================
+// Module 2 – Bug Investigation Models
+// ==========================================
+
+enum BugIssueStatus {
+  open
+  closed
+  in_progress
+  investigated
+}
+
+enum BugIssuePriority {
+  critical
+  high
+  medium
+  low
+}
+
+enum IssueInvestigationStatus {
+  not_started
+  in_progress
+  completed
+  failed
+}
+
+enum InvestigationRunStatus {
+  pending
+  running
+  completed
+  failed
+}
+
+enum InvestigationStageStatus {
+  pending
+  running
+  completed
+  failed
+}
+
+enum ImpactLevel {
+  high
+  medium
+  low
+}
+
+enum DependencyImpactType {
+  direct
+  indirect
+}
+
+model GitHubIssue {
+  id                  String                   @id @default(cuid())
+  repositoryId        String
+  githubIssueId       BigInt?
+  number              Int
+  title               String
+  description         String                   @default("") @db.Text
+  githubUrl           String
+  author              String                   @default("unknown")
+  labels              Json                     @default("[]")
+  assignees           Json                     @default("[]")
+  priority            BugIssuePriority         @default(medium)
+  status              BugIssueStatus           @default(open)
+  investigationStatus IssueInvestigationStatus @default(not_started)
+  errorLogs           String?                  @db.Text
+  commentsCount       Int                      @default(0)
+  githubCreatedAt     DateTime                 @default(now())
+  githubUpdatedAt     DateTime                 @default(now())
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  repository     Repository         @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  comments       IssueComment[]
+  investigations BugInvestigation[]
+
+  @@unique([repositoryId, number])
+  @@index([repositoryId, status])
+  @@index([repositoryId, priority])
+  @@index([repositoryId, updatedAt(sort: Desc)])
+}
+
+model IssueComment {
+  id              String   @id @default(cuid())
+  issueId         String
+  githubCommentId BigInt?
+  author          String
+  body            String   @db.Text
+  githubCreatedAt DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  issue GitHubIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@unique([issueId, githubCommentId])
+  @@index([issueId, githubCreatedAt])
+}
+
+model BugInvestigation {
+  id           String                 @id @default(cuid())
+  repositoryId String
+  issueId      String
+  status       InvestigationRunStatus @default(pending)
+  progress     Int                    @default(0)
+  currentStage String                 @default("issue_retrieval")
+  timeline     Json                   @default("[]")
+  errorMessage String?                @db.Text
+  startedAt    DateTime               @default(now())
+  completedAt  DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  repository      Repository           @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  issue           GitHubIssue          @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  stages          InvestigationStage[]
+  analysisReport  BugAnalysisReport?
+  rootCauseReport RootCauseReport?
+  affectedModules AffectedModule[]
+
+  @@index([repositoryId, startedAt(sort: Desc)])
+  @@index([issueId, startedAt(sort: Desc)])
+  @@index([status])
+}
+
+model InvestigationStage {
+  id              String                   @id @default(cuid())
+  investigationId String
+  stageKey        String
+  name            String
+  description     String
+  status          InvestigationStageStatus @default(pending)
+  orderIndex      Int
+  attemptCount    Int                      @default(0)
+  message         String?
+  input           Json?
+  output          Json?
+  errorMessage    String?                  @db.Text
+  startedAt       DateTime?
+  completedAt     DateTime?
+
+  investigation BugInvestigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+
+  @@unique([investigationId, stageKey])
+  @@index([investigationId, orderIndex])
+}
+
+model BugAnalysisReport {
+  id                    String   @id @default(cuid())
+  investigationId       String   @unique
+  issueId               String
+  repositoryId          String
+  problemSummary        String   @db.Text
+  observedSymptoms      Json     @default("[]")
+  technicalObservations Json     @default("[]")
+  relevantFiles         Json     @default("[]")
+  relevantFunctions     Json     @default("[]")
+  codeEvidence          Json     @default("[]")
+  aiHypotheses          Json     @default("[]")
+  confidenceLevel       Int      @default(0)
+  insufficientEvidence  Boolean  @default(false)
+  generatedAt           DateTime @default(now())
+
+  investigation BugInvestigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+
+  @@index([issueId])
+  @@index([repositoryId])
+}
+
+model RootCauseReport {
+  id                         String   @id @default(cuid())
+  investigationId            String   @unique
+  issueId                    String
+  repositoryId               String
+  summary                    String   @db.Text
+  explanation                String   @db.Text
+  primaryFile                String   @default("")
+  primaryFunction            String   @default("")
+  howItOccurs                String   @db.Text
+  triggeringConditions       Json     @default("[]")
+  confidenceLevel            Int      @default(0)
+  evidenceVerificationStatus String   @default("insufficient_evidence")
+  insufficientEvidence       Boolean  @default(false)
+  evidence                   Json     @default("[]")
+  flow                       Json     @default("{}")
+  generatedAt                DateTime @default(now())
+
+  investigation BugInvestigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+
+  @@index([issueId])
+  @@index([repositoryId])
+}
+
+model AffectedModule {
+  id                  String               @id @default(cuid())
+  investigationId     String
+  issueId             String
+  repositoryId        String
+  name                String
+  filePath            String
+  description         String               @default("")
+  whyAffected         String               @db.Text
+  impactLevel         ImpactLevel          @default(low)
+  dependencyType      DependencyImpactType @default(indirect)
+  relatedDependencies Json                 @default("[]")
+  relatedFunctions    Json                 @default("[]")
+  evidence            String               @default("") @db.Text
+  createdAt           DateTime             @default(now())
+
+  investigation BugInvestigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+
+  @@index([investigationId])
+  @@index([issueId])
+  @@index([repositoryId])
+}
+

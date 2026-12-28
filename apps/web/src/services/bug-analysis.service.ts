@@ -1,18 +1,16 @@
-import { API_BASE_URL, apiRequest, isMockMode } from "./api";
-import { MOCK_INVESTIGATIONS } from "./bug-investigation.mock";
+import { API_BASE_URL, ApiClientError, apiRequest } from "./api";
 import type { IssueInvestigation } from "@/types";
 
 export async function getInvestigation(issueId: string): Promise<IssueInvestigation | null> {
-  if (isMockMode()) {
-    return MOCK_INVESTIGATIONS[issueId] ?? createDefaultInvestigation(issueId);
-  }
-
   try {
     return await apiRequest<IssueInvestigation>(
       `/bug-investigation/analysis/${encodeURIComponent(issueId)}`
     );
-  } catch {
-    return MOCK_INVESTIGATIONS[issueId] ?? createDefaultInvestigation(issueId);
+  } catch (err) {
+    if (err instanceof ApiClientError && err.status === 404) {
+      return createDefaultInvestigation(issueId);
+    }
+    throw err;
   }
 }
 
@@ -20,30 +18,22 @@ export async function startInvestigation(
   issueId: string,
   repositoryId: string
 ): Promise<IssueInvestigation> {
-  if (isMockMode()) {
-    return MOCK_INVESTIGATIONS[issueId] ?? createDefaultInvestigation(issueId, repositoryId);
-  }
-
-  try {
-    return await apiRequest<IssueInvestigation>("/bug-investigation/analysis/start", {
-      method: "POST",
-      body: { issueId, repositoryId },
-    });
-  } catch {
-    return MOCK_INVESTIGATIONS[issueId] ?? createDefaultInvestigation(issueId, repositoryId);
-  }
+  return apiRequest<IssueInvestigation>("/bug-investigation/analysis/start", {
+    method: "POST",
+    body: { issueId, repositoryId },
+  });
 }
 
 /**
- * Subscribes to real-time investigation progress via Server-Sent Events (SSE)
- * when the backend supports it. Returns an unsubscribe function.
+ * Subscribes to real-time investigation progress via Server-Sent Events (SSE).
+ * Returns an unsubscribe function.
  */
 export function subscribeToInvestigationProgress(
   issueId: string,
   onUpdate: (investigation: IssueInvestigation) => void,
   onError?: (err: Event) => void
 ): () => void {
-  if (typeof window === "undefined" || isMockMode() || !API_BASE_URL) {
+  if (typeof window === "undefined" || !API_BASE_URL) {
     return () => {};
   }
 
@@ -69,10 +59,10 @@ export function subscribeToInvestigationProgress(
 
 function createDefaultInvestigation(
   issueId: string,
-  repositoryId = "repomate-core"
+  repositoryId = ""
 ): IssueInvestigation {
   return {
-    id: `inv-${issueId}`,
+    id: `pending-${issueId}`,
     issueId,
     repositoryId,
     status: "pending",

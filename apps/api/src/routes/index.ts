@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { prisma } from "@repomate/database";
+import { bugInvestigationRouter } from "../modules/bug-investigation";
 import { githubRouter } from "../modules/github/github.routes";
 import { repositoryRouter } from "../modules/repositories/repository.routes";
 
@@ -17,7 +18,7 @@ apiRouter.get("/health", async (_req, res) => {
   res.json({
     status: "ok",
     service: "repomate-api",
-    module: "Module 1 - Repositories",
+    module: "Module 1 - Repositories & Module 2 - Bug Investigation",
     database,
     timestamp: new Date().toISOString(),
   });
@@ -25,3 +26,4 @@ apiRouter.get("/health", async (_req, res) => {
 
 apiRouter.use("/github", githubRouter);
 apiRouter.use("/repositories", repositoryRouter);
+apiRouter.use("/bug-investigation", bugInvestigationRouter);
