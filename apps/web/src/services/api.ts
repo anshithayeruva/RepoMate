@@ -1,20 +1,13 @@
 /**
  * Backend API client configuration for RepoMate.
- *
- * Integration notes:
- * - Configure NEXT_PUBLIC_API_BASE_URL in apps/web/.env.local when the backend is ready.
- * - Set NEXT_PUBLIC_USE_MOCK_DATA=false to disable temporary mock responses.
- * - Do not hardcode or invent endpoint URLs here; add agreed paths in each service module.
  */
 
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/+$/, "");
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000/api"
+).replace(/\/+$/, "");
 
 export function isMockMode(): boolean {
-  const flag = process.env.NEXT_PUBLIC_USE_MOCK_DATA;
-  if (flag === "false" && API_BASE_URL.length > 0) {
-    return false;
-  }
-  return true;
+  return process.env.NEXT_PUBLIC_USE_MOCK_DATA === "true";
 }
 
 export class ApiClientError extends Error {
@@ -70,20 +63,27 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 
   if (!response.ok) {
     let message = `Request failed with status ${response.status}`;
+    let code = "HTTP_ERROR";
     try {
-      const data = (await response.json()) as { message?: string };
-      if (data?.message) message = data.message;
+      const data = (await response.json()) as {
+        message?: string;
+        error?: { message?: string; code?: string };
+      };
+      if (data?.error?.message) {
+        message = data.error.message;
+        if (data.error.code) code = data.error.code;
+      } else if (data?.message) {
+        message = data.message;
+      }
     } catch {
       // ignore non-json error bodies
     }
-    throw new ApiClientError(message, response.status, "HTTP_ERROR");
+    throw new ApiClientError(message, response.status, code);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
   }
 
   return (await response.json()) as T;
-}
-
-export function simulateLatency<T>(payload: T, ms = 180): Promise<T> {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(payload), ms);
-  });
 }

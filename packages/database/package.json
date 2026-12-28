@@ -1,0 +1,23 @@
+{
+  "name": "@repomate/database",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').cpSync('src/generated', 'dist/generated', { recursive: true })\"",
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "db:generate": "node scripts/prisma-with-env.js generate",
+    "db:push": "node scripts/prisma-with-env.js db push",
+    "db:migrate": "node scripts/prisma-with-env.js migrate dev",
+    "db:studio": "node scripts/prisma-with-env.js studio"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "prisma": "^6.4.1",
+    "typescript": "^5.7.3"
+  }
+}

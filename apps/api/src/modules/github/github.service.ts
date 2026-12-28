@@ -1,0 +1,272 @@
+import crypto from "crypto";
+import type { GitHubRepoMetadata } from "@repomate/shared";
+import { env } from "../../config/env";
+import { BadRequestError, ExternalServiceError, UnauthorizedError } from "../../utils/errors";
+
+interface ParsedGitHubRepo {
+  owner: string;
+  repo: string;
+}
+
+export interface GitHubTreeEntry {
+  path: string;
+  mode: string;
+  type: "blob" | "tree" | "commit";
+  sha: string;
+  size?: number;
+}
+
+interface GitHubRepoApiResponse {
+  name: string;
+  full_name: string;
+  description: string | null;
+  default_branch: string;
+  private: boolean;
+  html_url: string;
+  language: string | null;
+  stargazers_count: number;
+  updated_at: string;
+  owner: { login: string };
+}
+
+interface GitHubBranchApiResponse {
+  commit: {
+    sha: string;
+    commit: {
+      message: string;
+    };
+  };
+}
+
+interface GitHubTreeApiResponse {
+  sha: string;
+  truncated: boolean;
+  tree: GitHubTreeEntry[];
+}
+
+interface GitHubContentApiResponse {
+  content?: string;
+  encoding?: string;
+  size?: number;
+}
+
+export class GitHubService {
+  public parseRepoIdentifier(urlOrSlug: string): ParsedGitHubRepo {
+    const trimmed = urlOrSlug.trim().replace(/\.git$/i, "").replace(/\/+$/, "");
+
+    if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(trimmed)) {
+      const [owner, repo] = trimmed.split("/");
+      return { owner, repo };
+    }
+
+    const match = trimmed.match(/github\.com\/([^/\s]+)\/([^/\s]+)/i);
+    if (!match) {
+      throw new BadRequestError(
+        `Invalid GitHub repository URL or slug: "${urlOrSlug}". Expected https://github.com/owner/repo or owner/repo.`
+      );
+    }
+
+    return { owner: match[1], repo: match[2] };
+  }
+
+  public isAuthConfigured(): boolean {
+    return Boolean(env.GITHUB_TOKEN || (env.GITHUB_APP_ID && env.GITHUB_APP_PRIVATE_KEY));
+  }
+
+  private createAppJwt(): string {
+    if (!env.GITHUB_APP_ID || !env.GITHUB_APP_PRIVATE_KEY) {
+      throw new UnauthorizedError("GitHub App credentials are not configured.");
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" })).toString("base64url");
+    const payload = Buffer.from(
+      JSON.stringify({
+        iat: now - 60,
+        exp: now + 540,
+        iss: env.GITHUB_APP_ID,
+      })
+    ).toString("base64url");
+
+    const privateKey = env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n");
+    const signer = crypto.createSign("RSA-SHA256");
+    signer.update(`${header}.${payload}`);
+    const signature = signer.sign(privateKey, "base64url");
+    return `${header}.${payload}.${signature}`;
+  }
+
+  private async resolveAuthToken(owner: string, repo: string, explicitToken?: string): Promise<string | undefined> {
+    if (explicitToken?.trim()) {
+      return explicitToken.trim();
+    }
+    if (env.GITHUB_TOKEN?.trim()) {
+      return env.GITHUB_TOKEN.trim();
+    }
+    if (env.GITHUB_APP_ID && env.GITHUB_APP_PRIVATE_KEY) {
+      try {
+        const jwt = this.createAppJwt();
+        const instRes = await fetch(`${env.GITHUB_API_URL}/repos/${owner}/${repo}/installation`, {
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${jwt}`,
+            "User-Agent": "RepoMate-Backend",
+          },
+        });
+        if (!instRes.ok) return undefined;
+        const inst = (await instRes.json()) as { id: number };
+        const tokenRes = await fetch(`${env.GITHUB_API_URL}/app/installations/${inst.id}/access_tokens`, {
+          method: "POST",
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${jwt}`,
+            "User-Agent": "RepoMate-Backend",
+          },
+        });
+        if (!tokenRes.ok) return undefined;
+        const tokenBody = (await tokenRes.json()) as { token: string };
+        return tokenBody.token;
+      } catch {
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+
+  private async requestGitHub<T>(
+    apiPath: string,
+    owner: string,
+    repo: string,
+    explicitToken?: string
+  ): Promise<T> {
+    const token = await this.resolveAuthToken(owner, repo, explicitToken);
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "RepoMate-Backend",
+    };
+
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${env.GITHUB_API_URL}${apiPath}`, { headers });
+
+    if (response.status === 401) {
+      throw new UnauthorizedError("GitHub authentication failed. Check GITHUB_TOKEN or repository access token.");
+    }
+
+    if (response.status === 403 || response.status === 429) {
+      throw new ExternalServiceError(
+        "GitHub API rate limit exceeded or access forbidden. Configure GITHUB_TOKEN for higher limits.",
+        response.status
+      );
+    }
+
+    if (response.status === 404) {
+      throw new ExternalServiceError(
+        `GitHub repository or resource not found (${owner}/${repo}). Ensure the repository exists and is accessible.`,
+        404
+      );
+    }
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new ExternalServiceError(`GitHub API error (${response.status}): ${text}`, response.status);
+    }
+
+    return (await response.json()) as T;
+  }
+
+  public async getRepositoryMetadata(
+    urlOrSlug: string,
+    branch?: string,
+    explicitToken?: string
+  ): Promise<GitHubRepoMetadata> {
+    const { owner, repo } = this.parseRepoIdentifier(urlOrSlug);
+    const repoData = await this.requestGitHub<GitHubRepoApiResponse>(
+      `/repos/${owner}/${repo}`,
+      owner,
+      repo,
+      explicitToken
+    );
+
+    const targetBranch = branch?.trim() || repoData.default_branch || "main";
+    let lastCommitSha = "pending";
+    let lastCommitMessage = "Initial repository connection";
+
+    try {
+      const branchData = await this.requestGitHub<GitHubBranchApiResponse>(
+        `/repos/${owner}/${repo}/branches/${encodeURIComponent(targetBranch)}`,
+        owner,
+        repo,
+        explicitToken
+      );
+      lastCommitSha = branchData.commit.sha.slice(0, 7);
+      lastCommitMessage = branchData.commit.commit.message.split("\n")[0] ?? lastCommitMessage;
+    } catch {
+      // Empty repositories have no branches/commits yet
+    }
+
+    return {
+      owner: repoData.owner.login,
+      name: repoData.name,
+      fullName: repoData.full_name,
+      description: repoData.description ?? "",
+      defaultBranch: targetBranch,
+      visibility: repoData.private ? "private" : "public",
+      url: repoData.html_url,
+      primaryLanguage: repoData.language ?? "Unknown",
+      stars: repoData.stargazers_count ?? 0,
+      lastCommitSha,
+      lastCommitMessage,
+      updatedAt: repoData.updated_at ?? new Date().toISOString(),
+    };
+  }
+
+  public async getRepositoryTree(
+    owner: string,
+    repo: string,
+    branch: string,
+    explicitToken?: string
+  ): Promise<GitHubTreeEntry[]> {
+    const data = await this.requestGitHub<GitHubTreeApiResponse>(
+      `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+      owner,
+      repo,
+      explicitToken
+    );
+    return data.tree.filter((entry) => entry.type === "blob");
+  }
+
+  public async getFileContent(
+    owner: string,
+    repo: string,
+    filePath: string,
+    ref: string,
+    explicitToken?: string
+  ): Promise<string> {
+    const encodedPath = filePath
+      .split("/")
+      .map((segment) => encodeURIComponent(segment))
+      .join("/");
+
+    const data = await this.requestGitHub<GitHubContentApiResponse>(
+      `/repos/${owner}/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`,
+      owner,
+      repo,
+      explicitToken
+    );
+
+    if (!data.content) {
+      return "";
+    }
+
+    if (data.encoding === "base64") {
+      return Buffer.from(data.content.replace(/\n/g, ""), "base64").toString("utf8");
+    }
+
+    return data.content;
+  }
+}
+
+export const githubService = new GitHubService();
