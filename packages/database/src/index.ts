@@ -72,6 +72,53 @@ export async function upsertCodeEmbedding(params: {
 }
 
 /**
+ * Inserts or updates multiple pgvector embedding rows in a single batch SQL statement.
+ */
+export async function upsertCodeEmbeddingsBatch(
+  items: Array<{
+    repositoryId: string;
+    chunkId: string;
+    model: string;
+    dimensions: number;
+    vector: number[];
+  }>
+): Promise<void> {
+  if (items.length === 0) return;
+
+  const placeholders: string[] = [];
+  const values: unknown[] = [];
+  let idx = 1;
+
+  for (const item of items) {
+    placeholders.push(
+      `($${idx}, $${idx + 1}, $${idx + 2}, $${idx + 3}, $${idx + 4}, $${idx + 5}::vector, NOW())`
+    );
+    values.push(
+      randomUUID(),
+      item.repositoryId,
+      item.chunkId,
+      item.model,
+      item.dimensions,
+      formatPgVector(item.vector)
+    );
+    idx += 6;
+  }
+
+  await prisma.$executeRawUnsafe(
+    `
+    INSERT INTO "CodeEmbedding" ("id", "repositoryId", "chunkId", "model", "dimensions", "vector", "createdAt")
+    VALUES ${placeholders.join(", ")}
+    ON CONFLICT ("chunkId")
+    DO UPDATE SET
+      "model" = EXCLUDED."model",
+      "dimensions" = EXCLUDED."dimensions",
+      "vector" = EXCLUDED."vector"
+    `,
+    ...values
+  );
+}
+
+/**
  * Performs cosine similarity search over CodeEmbedding using pgvector (<=>).
  */
 export async function querySimilarCodeChunks(params: {

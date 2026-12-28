@@ -118,8 +118,23 @@ export class ParserService {
     }
   }
 
+  private static readonly AST_LANGUAGES = new Set([
+    "TypeScript",
+    "JavaScript",
+    "Python",
+    "Go",
+    "Rust",
+    "Java",
+  ]);
+
   public async parseSource(filePath: string, content: string, languageName: string): Promise<ParsedFileResult> {
     const lines = content.split(/\r?\n/);
+
+    if (!ParserService.AST_LANGUAGES.has(languageName)) {
+      const chunks = this.buildChunks(filePath, lines, []);
+      return { symbols: [], imports: [], chunks, usedTreeSitter: false };
+    }
+
     const tsLang = await this.loadLanguage(filePath);
 
     if (tsLang && this.ParserClass) {
