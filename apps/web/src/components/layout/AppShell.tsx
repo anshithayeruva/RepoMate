@@ -1,0 +1,233 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Bot,
+  Bug,
+  ChevronRight,
+  Database,
+  FolderGit2,
+  LayoutDashboard,
+  Menu,
+  Settings,
+  Wrench,
+  X,
+} from "lucide-react";
+import { isMockMode } from "@/services/api";
+import styles from "./AppShell.module.css";
+
+interface NavEntry {
+  label: string;
+  href: string;
+  icon: React.ReactNode;
+  matchPrefix: string;
+  upcoming?: boolean;
+}
+
+const PRIMARY_NAV: NavEntry[] = [
+  {
+    label: "Dashboard",
+    href: "/dashboard",
+    matchPrefix: "/dashboard",
+    icon: <LayoutDashboard size={17} />,
+  },
+  {
+    label: "Repositories",
+    href: "/repositories",
+    matchPrefix: "/repositories",
+    icon: <FolderGit2 size={17} />,
+  },
+];
+
+const UPCOMING_NAV: NavEntry[] = [
+  {
+    label: "Bug Investigation",
+    href: "/bug-investigation",
+    matchPrefix: "/bug-investigation",
+    icon: <Bug size={17} />,
+    upcoming: true,
+  },
+  {
+    label: "Fixes & Testing",
+    href: "/fixes-testing",
+    matchPrefix: "/fixes-testing",
+    icon: <Wrench size={17} />,
+    upcoming: true,
+  },
+  {
+    label: "AI Agents",
+    href: "/agents",
+    matchPrefix: "/agents",
+    icon: <Bot size={17} />,
+    upcoming: true,
+  },
+];
+
+function getBreadcrumbs(pathname: string): string[] {
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length === 0) return ["Dashboard"];
+
+  const labelMap: Record<string, string> = {
+    dashboard: "Dashboard",
+    repositories: "Repositories",
+    structure: "Structure",
+    dependencies: "Dependencies",
+    search: "Semantic Search",
+    "bug-investigation": "Bug Investigation",
+    "fixes-testing": "Fixes & Testing",
+    agents: "AI Agents",
+    settings: "Settings",
+  };
+
+  return segments.map((seg) => labelMap[seg] ?? seg);
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const crumbs = getBreadcrumbs(pathname);
+  const mockActive = isMockMode();
+
+  return (
+    <div className={styles.shell}>
+      {sidebarOpen && (
+        <div className={styles.overlay} onClick={() => setSidebarOpen(false)} />
+      )}
+
+      <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
+        <div className={styles.brand}>
+          <Link href="/dashboard" className={styles.brandLink} onClick={() => setSidebarOpen(false)}>
+            <div className={styles.brandMark}>
+              <img src="/logo-mark.svg" alt="RepoMate" width={30} height={30} />
+            </div>
+            <div className={styles.brandText}>
+              <span className={styles.brandName}>RepoMate</span>
+              <span className={styles.brandTag}>Engineering AI</span>
+            </div>
+          </Link>
+          <button
+            type="button"
+            className={styles.mobileClose}
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <nav className={styles.nav} aria-label="Main navigation">
+          <div>
+            <p className={styles.sectionLabel}>Module 1 · Active</p>
+            <div className={styles.navList}>
+              {PRIMARY_NAV.map((item) => {
+                const active = pathname.startsWith(item.matchPrefix);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setSidebarOpen(false)}
+                    className={`${styles.navItem} ${active ? styles.navItemActive : ""}`}
+                  >
+                    <span className={styles.navItemLeft}>
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className={styles.sectionLabel}>Planned Modules</p>
+            <div className={styles.navList}>
+              {UPCOMING_NAV.map((item) => {
+                const active = pathname.startsWith(item.matchPrefix);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setSidebarOpen(false)}
+                    className={`${styles.navItem} ${active ? styles.navItemActive : ""}`}
+                  >
+                    <span className={styles.navItemLeft}>
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </span>
+                    <span className={styles.soonTag}>Soon</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className={styles.sectionLabel}>Workspace</p>
+            <div className={styles.navList}>
+              <Link
+                href="/settings"
+                onClick={() => setSidebarOpen(false)}
+                className={`${styles.navItem} ${
+                  pathname.startsWith("/settings") ? styles.navItemActive : ""
+                }`}
+              >
+                <span className={styles.navItemLeft}>
+                  <Settings size={17} />
+                  <span>Settings</span>
+                </span>
+              </Link>
+            </div>
+          </div>
+        </nav>
+
+        <div className={styles.footer}>
+          <div className={styles.modeCard}>
+            <div className={styles.modeHeader}>
+              <Database size={13} />
+              <span>{mockActive ? "Mock Data Mode" : "Live API Mode"}</span>
+            </div>
+            <p className={styles.modeDesc}>
+              {mockActive
+                ? "Using local fixtures until backend endpoints are configured."
+                : "Connected via NEXT_PUBLIC_API_BASE_URL."}
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <div className={styles.main}>
+        <header className={styles.topbar}>
+          <div className={styles.topbarLeft}>
+            <button
+              type="button"
+              className={styles.menuBtn}
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu size={18} />
+            </button>
+
+            <div className={styles.breadcrumbs}>
+              {crumbs.map((crumb, index) => (
+                <React.Fragment key={`${crumb}-${index}`}>
+                  {index > 0 && <ChevronRight size={14} />}
+                  <span className={index === crumbs.length - 1 ? styles.crumbCurrent : undefined}>
+                    {crumb}
+                  </span>
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          <div className={styles.topbarRight}>
+            <span className={styles.modulePill}>Module 1 · Repositories</span>
+          </div>
+        </header>
+
+        <main className={styles.content}>{children}</main>
+      </div>
+    </div>
+  );
+}

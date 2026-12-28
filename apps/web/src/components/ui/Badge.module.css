@@ -1,0 +1,50 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.neutral {
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+.mist {
+  background-color: rgba(220, 231, 232, 0.12);
+  color: var(--accent-mist);
+  border-color: rgba(220, 231, 232, 0.25);
+}
+
+.sage {
+  background-color: rgba(169, 185, 174, 0.14);
+  color: var(--accent-sage);
+  border-color: rgba(169, 185, 174, 0.3);
+}
+
+.amber {
+  background-color: rgba(217, 185, 132, 0.14);
+  color: var(--accent-amber);
+  border-color: rgba(217, 185, 132, 0.32);
+}
+
+.coral {
+  background-color: rgba(212, 140, 132, 0.14);
+  color: var(--accent-coral);
+  border-color: rgba(212, 140, 132, 0.32);
+}
