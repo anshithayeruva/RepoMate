@@ -467,3 +467,236 @@ model AffectedModule {
   @@index([repositoryId])
 }
 
+// ==========================================
+// Module 3 – Fixes & Testing Models
+// ==========================================
+
+enum ProposedFixStatus {
+  idle
+  generating
+  proposed
+  approved
+  rejected
+  applied
+  failed
+}
+
+enum FixApprovalStatus {
+  pending
+  approved
+  rejected
+}
+
+enum FileChangeType {
+  modified
+  added
+  deleted
+}
+
+enum TestCategoryType {
+  unit
+  regression
+  edge_case
+}
+
+enum GeneratedTestStatus {
+  generated
+  under_review
+  approved
+  added_to_changes
+}
+
+enum TestExecutionStatus {
+  idle
+  pending
+  running
+  completed
+  passed
+  failed
+  cancelled
+  timed_out
+}
+
+enum TestResultStatus {
+  pending
+  running
+  passed
+  failed
+  skipped
+}
+
+model ProposedFix {
+  id               String            @id @default(cuid())
+  investigationId  String
+  issueId          String
+  repositoryId     String
+  version          Int               @default(1)
+  title            String
+  summary          String            @db.Text
+  rootCauseSummary String            @default("") @db.Text
+  explanation      String            @db.Text
+  potentialRisks   Json              @default("[]")
+  confidenceLevel  Int               @default(0)
+  status           ProposedFixStatus @default(proposed)
+  progress         Int               @default(100)
+  approvalStatus   FixApprovalStatus @default(pending)
+  reviewedBy       String?
+  reviewedAt       DateTime?
+  reviewComment    String?           @db.Text
+  appliedByBackend Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  files      FixFileChange[]
+  reviews    FixReview[]
+  testSuites TestSuite[]
+  tests      GeneratedTest[]
+  executions TestExecution[]
+
+  @@index([investigationId])
+  @@index([issueId])
+  @@index([repositoryId])
+  @@index([status])
+}
+
+model FixFileChange {
+  id            String         @id @default(cuid())
+  fixId         String
+  filePath      String
+  changeType    FileChangeType @default(modified)
+  summary       String
+  aiExplanation String         @db.Text
+  language      String         @default("TypeScript")
+  additions     Int            @default(0)
+  deletions     Int            @default(0)
+  previousCode  String         @db.Text
+  proposedCode  String         @db.Text
+  unifiedDiff   String         @db.Text
+  lines         Json           @default("[]")
+  createdAt     DateTime       @default(now())
+
+  fix ProposedFix @relation(fields: [fixId], references: [id], onDelete: Cascade)
+
+  @@index([fixId])
+  @@index([filePath])
+}
+
+model FixReview {
+  id         String            @id @default(cuid())
+  fixId      String
+  decision   FixApprovalStatus
+  reviewedBy String            @default("developer")
+  comment    String?           @db.Text
+  createdAt  DateTime          @default(now())
+
+  fix ProposedFix @relation(fields: [fixId], references: [id], onDelete: Cascade)
+
+  @@index([fixId, createdAt(sort: Desc)])
+}
+
+model TestSuite {
+  id              String   @id @default(cuid())
+  repositoryId    String
+  investigationId String?
+  fixId           String?
+  name            String
+  framework       String
+  filePath        String
+  testCount       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  fix        ProposedFix?    @relation(fields: [fixId], references: [id], onDelete: SetNull)
+  tests      GeneratedTest[]
+  executions TestExecution[]
+
+  @@index([repositoryId])
+  @@index([fixId])
+}
+
+model GeneratedTest {
+  id               String              @id @default(cuid())
+  suiteId          String?
+  fixId            String
+  issueId          String
+  repositoryId     String
+  name             String
+  description      String              @db.Text
+  category         TestCategoryType    @default(unit)
+  targetFile       String              @default("")
+  expectedBehavior String              @db.Text
+  filePath         String
+  framework        String
+  code             String              @db.Text
+  status           GeneratedTestStatus @default(generated)
+  approved         Boolean             @default(false)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  suite TestSuite?  @relation(fields: [suiteId], references: [id], onDelete: SetNull)
+  fix   ProposedFix @relation(fields: [fixId], references: [id], onDelete: Cascade)
+
+  @@index([fixId])
+  @@index([issueId])
+  @@index([suiteId])
+}
+
+model TestExecution {
+  id           String              @id @default(cuid())
+  fixId        String
+  suiteId      String
+  repositoryId String
+  status       TestExecutionStatus @default(pending)
+  progress     Int                 @default(0)
+  totalTests   Int                 @default(0)
+  passedTests  Int                 @default(0)
+  failedTests  Int                 @default(0)
+  skippedTests Int                 @default(0)
+  durationMs   Int                 @default(0)
+  stdout       String              @default("") @db.Text
+  stderr       String              @default("") @db.Text
+  containerId  String?
+  cancelled    Boolean             @default(false)
+  startedAt    DateTime            @default(now())
+  completedAt  DateTime?
+  createdAt    DateTime            @default(now())
+
+  fix     ProposedFix        @relation(fields: [fixId], references: [id], onDelete: Cascade)
+  suite   TestSuite          @relation(fields: [suiteId], references: [id], onDelete: Cascade)
+  results TestResult[]
+  logs    TestExecutionLog[]
+
+  @@index([fixId])
+  @@index([repositoryId])
+  @@index([status])
+}
+
+model TestResult {
+  id           String           @id @default(cuid())
+  executionId  String
+  name         String
+  status       TestResultStatus @default(pending)
+  durationMs   Int              @default(0)
+  errorMessage String?          @db.Text
+  stackTrace   String?          @db.Text
+  createdAt    DateTime         @default(now())
+
+  execution TestExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId])
+}
+
+model TestExecutionLog {
+  id          String   @id @default(cuid())
+  executionId String
+  timestamp   String
+  level       String   @default("info")
+  message     String   @db.Text
+  createdAt   DateTime @default(now())
+
+  execution TestExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, createdAt])
+}
+
+
