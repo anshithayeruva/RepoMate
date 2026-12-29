@@ -66,17 +66,17 @@
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  background-color: rgba(23, 35, 43, 0.35);
+  background-color: var(--bg-panel-subtle);
 }
 
 .stageActive {
-  border-color: rgba(220, 231, 232, 0.38);
-  background-color: rgba(220, 231, 232, 0.06);
+  border-color: rgba(111, 145, 194, 0.48);
+  background-color: rgba(38, 62, 93, 0.45);
 }
 
 .stageFailed {
-  border-color: rgba(212, 140, 132, 0.4);
-  background-color: rgba(212, 140, 132, 0.08);
+  border-color: rgba(199, 126, 136, 0.4);
+  background-color: rgba(199, 126, 136, 0.1);
 }
 
 .stageLeft {
@@ -157,7 +157,7 @@
   font-weight: 600;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-subtle);
-  background-color: rgba(23, 35, 43, 0.25);
+  background-color: var(--bg-panel-subtle);
 }
 
 .historyTable td {

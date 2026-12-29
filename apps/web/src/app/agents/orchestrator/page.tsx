@@ -2,15 +2,24 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, ArrowRight, CheckCircle2, RefreshCw, Workflow as WorkflowIcon, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { StatCard } from "@/components/common/StatCard";
-import { ProgressBar } from "@/components/common/ProgressBar";
-import { BugInvestigationHeader } from "@/components/bug-investigation/bug-investigation-header";
+import {
+  Activity,
+  ArrowRight,
+  CheckCircle2,
+  RefreshCw,
+  Workflow as WorkflowIcon,
+  XCircle,
+} from "lucide-react";
 import { AgentStatusBadge } from "@/components/agents/agent-status-badge";
-import { WorkflowPipeline } from "@/components/agents/workflow-pipeline";
 import { WorkflowHistoryTable } from "@/components/agents/workflow-history-table";
+import { WorkflowPipeline } from "@/components/agents/workflow-pipeline";
+import { PageHeader } from "@/components/common/PageHeader";
+import { ProgressBar } from "@/components/common/ProgressBar";
+import { StatCard } from "@/components/common/StatCard";
+import { LoadingState } from "@/components/common/StateFeedback";
+import { Button } from "@/components/ui/Button";
+import { Card, CardHeader } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
   getActiveWorkflow,
   getOrchestratorStatus,
@@ -46,7 +55,7 @@ export default function OrchestratorPage() {
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
     const unsub = subscribeToOrchestratorUpdates((updated) => {
       setActiveWorkflow(updated);
     });
@@ -55,14 +64,15 @@ export default function OrchestratorPage() {
   }, [statusFilter, search]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <BugInvestigationHeader
-        title="Central Agent Orchestrator"
-        description="Coordinate specialized AI agents across the 9-stage investigation, fix, and verification pipeline."
+    <div className="pageContainer">
+      <PageHeader
+        eyebrow="Intelligence"
+        title="Orchestrator"
+        description="Track how RepoMate coordinates its nine-stage workflow from repository context through final verification."
         actions={
           <>
             {status && <AgentStatusBadge status={`Orchestrator: ${status.status}`} />}
-            <Button variant="primary" onClick={loadData} disabled={loading}>
+            <Button variant="primary" onClick={() => void loadData()} disabled={loading}>
               <RefreshCw size={14} className={loading ? "spin" : ""} />
               Refresh
             </Button>
@@ -71,90 +81,108 @@ export default function OrchestratorPage() {
       />
 
       {status && (
-        <div className={styles.grid4}>
-          <StatCard label="Total Workflows" value={status.totalWorkflows} icon={<WorkflowIcon size={18} />} />
-          <StatCard label="Active Workflows" value={status.activeWorkflows} icon={<Activity size={18} />} />
-          <StatCard label="Completed" value={status.completedWorkflows} icon={<CheckCircle2 size={18} />} />
-          <StatCard label="Failed" value={status.failedWorkflows} icon={<XCircle size={18} />} />
+        <div className="statsGrid">
+          <StatCard label="Total Workflows" value={status.totalWorkflows} icon={<WorkflowIcon size={16} />} />
+          <StatCard label="Active" value={status.activeWorkflows} icon={<Activity size={16} />} />
+          <StatCard label="Completed" value={status.completedWorkflows} icon={<CheckCircle2 size={16} />} />
+          <StatCard
+            label="Failed"
+            value={status.failedWorkflows}
+            metaTone={status.failedWorkflows > 0 ? "warning" : "default"}
+            icon={<XCircle size={16} />}
+          />
         </div>
       )}
 
-      {!activeWorkflow ? (
+      {loading && !activeWorkflow ? (
+        <LoadingState message="Loading orchestrator state..." />
+      ) : !activeWorkflow ? (
         <EmptyState
-          icon={<WorkflowIcon size={28} />}
+          icon={<WorkflowIcon size={24} />}
           title="No active workflow"
           description="All workflows are currently idle. Start a bug investigation or fix generation to trigger the orchestrator."
         />
       ) : (
-        <div className={styles.card} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-            <div>
-              <div style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
-                {activeWorkflow.id} · {activeWorkflow.repositoryName} · {activeWorkflow.investigationRef}
-              </div>
-              <h2 style={{ margin: "4px 0 0 0", fontSize: 17 }}>
-                Current Stage: {activeWorkflow.currentStage}
-              </h2>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <AgentStatusBadge status={activeWorkflow.status} />
-              <Link href={`/agents/workflows/${activeWorkflow.id}`}>
-                <Button variant="secondary">
-                  View Workflow
-                  <ArrowRight size={14} />
-                </Button>
-              </Link>
-            </div>
-          </div>
-
-          <ProgressBar value={activeWorkflow.progress} />
-
-          <WorkflowPipeline
-            stages={activeWorkflow.stages}
-            selectedStageId={selectedStage?.id}
-            onSelectStage={setSelectedStage}
-          />
-
-          {selectedStage && (
+        <Card padded>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div
               style={{
-                padding: 14,
-                borderRadius: "var(--radius-sm)",
-                background: "var(--bg-sidebar)",
-                border: "1px solid var(--border)",
-                fontSize: 13,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 12,
               }}
             >
-              <div style={{ fontWeight: 600, marginBottom: 4 }}>
-                Stage {selectedStage.order}: {selectedStage.name} ({selectedStage.assignedAgentName})
+              <div>
+                <div style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
+                  {activeWorkflow.id} · {activeWorkflow.repositoryName} · {activeWorkflow.investigationRef}
+                </div>
+                <h2 style={{ margin: "4px 0 0", fontSize: 17, color: "var(--text-primary)" }}>
+                  Current Stage: {activeWorkflow.currentStage}
+                </h2>
               </div>
-              <div style={{ color: "var(--text-secondary)" }}>
-                {selectedStage.outputSummary || selectedStage.inputSummary || "Waiting to start."}
+
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <AgentStatusBadge status={activeWorkflow.status} />
+                <Link href={`/agents/workflows/${activeWorkflow.id}`}>
+                  <Button variant="secondary" size="sm">
+                    View Details
+                    <ArrowRight size={13} />
+                  </Button>
+                </Link>
               </div>
             </div>
-          )}
-        </div>
+
+            <ProgressBar value={activeWorkflow.progress} />
+
+            <WorkflowPipeline
+              stages={activeWorkflow.stages}
+              selectedStageId={selectedStage?.id}
+              onSelectStage={setSelectedStage}
+            />
+
+            {selectedStage && (
+              <div
+                style={{
+                  padding: 14,
+                  borderRadius: "var(--radius-sm)",
+                  background: "var(--bg-sidebar)",
+                  border: "1px solid var(--border)",
+                  fontSize: 13,
+                }}
+              >
+                <div style={{ fontWeight: 600, marginBottom: 4, color: "var(--text-primary)" }}>
+                  Stage {selectedStage.order}: {selectedStage.name} ({selectedStage.assignedAgentName})
+                </div>
+                <div style={{ color: "var(--text-secondary)" }}>
+                  {selectedStage.outputSummary || selectedStage.inputSummary || "Waiting to start."}
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
       )}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className={styles.toolbar}>
-          <h2 style={{ margin: 0, fontSize: 16 }}>Workflow History</h2>
+      <Card>
+        <CardHeader title="Workflow History" subtitle="Inspect completed and past orchestration runs" />
+        <div className={styles.toolbar} style={{ padding: "12px 16px", marginBottom: 0, borderBottom: "1px solid var(--border-subtle)" }}>
+          <input
+            type="text"
+            className={styles.searchInput}
+            placeholder="Search workflow ID, repo, or issue..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{
+              background: "var(--bg-input)",
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius-sm)",
+              padding: "6px 12px",
+              minWidth: 220,
+              maxWidth: 340,
+            }}
+          />
           <div className={styles.filterGroup}>
-            <input
-              type="text"
-              className={styles.searchInput}
-              placeholder="Search workflow ID, repo, or issue..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{
-                background: "var(--bg-input)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-sm)",
-                padding: "6px 12px",
-                minWidth: 220,
-              }}
-            />
             {["all", "running", "completed", "failed"].map((st) => (
               <button
                 key={st}
@@ -167,9 +195,10 @@ export default function OrchestratorPage() {
             ))}
           </div>
         </div>
-
-        <WorkflowHistoryTable workflows={workflows} />
-      </div>
+        <div style={{ padding: "4px 0" }}>
+          <WorkflowHistoryTable workflows={workflows} />
+        </div>
+      </Card>
     </div>
   );
 }

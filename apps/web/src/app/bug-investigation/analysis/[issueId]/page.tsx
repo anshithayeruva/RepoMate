@@ -97,7 +97,7 @@ export default function IssueAnalysisPage() {
       {issue?.errorLogs && (
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>
-            <Terminal size={16} color="#D98D89" />
+            <Terminal size={16} color="var(--accent-blush)" />
             Error & Symptom Context
           </h2>
           <pre className={styles.codeBlock}>{issue.errorLogs}</pre>

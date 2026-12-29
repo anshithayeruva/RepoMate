@@ -14,7 +14,7 @@
 }
 
 .button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -35,25 +35,28 @@
   font-size: 14px;
 }
 
+/* Primary button: Muted arctic blue (#6F91C2) */
 .primary {
-  background-color: var(--accent-mist);
-  color: #142028;
-  border-color: var(--accent-mist);
+  background-color: var(--accent-primary);
+  color: var(--text-on-accent);
+  border-color: var(--accent-primary);
 }
 
 .primary:hover:not(:disabled) {
-  background-color: #eaf2f3;
+  background-color: var(--accent-primary-hover);
+  border-color: var(--accent-secondary);
 }
 
+/* Secondary button: Elevated navy surface (#1B2D47) */
 .secondary {
   background-color: var(--bg-elevated);
   color: var(--text-primary);
-  border-color: var(--border);
+  border-color: var(--border-strong);
 }
 
 .secondary:hover:not(:disabled) {
-  background-color: #324650;
-  border-color: var(--border-strong);
+  background-color: var(--bg-elevated-hover);
+  border-color: var(--accent-primary);
 }
 
 .ghost {
@@ -68,11 +71,11 @@
 }
 
 .danger {
-  background-color: rgba(212, 140, 132, 0.14);
-  color: var(--accent-coral);
-  border-color: rgba(212, 140, 132, 0.35);
+  background-color: rgba(199, 126, 136, 0.14);
+  color: var(--accent-error);
+  border-color: rgba(199, 126, 136, 0.36);
 }
 
 .danger:hover:not(:disabled) {
-  background-color: rgba(212, 140, 132, 0.22);
+  background-color: rgba(199, 126, 136, 0.22);
 }

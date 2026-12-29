@@ -2,7 +2,9 @@
 
 import React, { use, useCallback, useEffect, useState } from "react";
 import { FileCode2, Layers3, Network, Sparkles } from "lucide-react";
+import { ExpandableSection } from "@/components/common/ExpandableSection";
 import { StatCard } from "@/components/common/StatCard";
+import { LoadingState } from "@/components/common/StateFeedback";
 import { FileTreeExplorer } from "@/components/repositories/FileTreeExplorer";
 import { IndexingPanel } from "@/components/repositories/IndexingPanel";
 import { RepositoryHeader } from "@/components/repositories/RepositoryHeader";
@@ -146,7 +148,7 @@ export default function RepositoryDetailPage({
                   timestamp: new Date().toTimeString().slice(0, 8),
                   level: "success",
                   stage: "completed",
-                  message: `Job ${jobId} completed successfully (mock simulation).`,
+                  message: `Job ${jobId} completed successfully.`,
                 },
                 ...prev.logs,
               ]
@@ -164,7 +166,7 @@ export default function RepositoryDetailPage({
   if (loading) {
     return (
       <div className="pageContainer">
-        <div className="pageSubtitle">Loading repository workspace...</div>
+        <LoadingState message="Loading repository workspace..." />
       </div>
     );
   }
@@ -180,6 +182,9 @@ export default function RepositoryDetailPage({
       </div>
     );
   }
+
+  const expandIndexingByDefault =
+    reindexing || indexingStatus?.state === "indexing" || indexingStatus?.state === "error";
 
   return (
     <div className="pageContainer">
@@ -222,15 +227,6 @@ export default function RepositoryDetailPage({
         />
       </div>
 
-      {indexingStatus && (
-        <IndexingPanel
-          status={indexingStatus}
-          history={history}
-          onReindex={handleReindex}
-          reindexing={reindexing}
-        />
-      )}
-
       <FileTreeExplorer
         tree={tree}
         selectedPath={selectedPath}
@@ -238,6 +234,21 @@ export default function RepositoryDetailPage({
         loadingFile={loadingFile}
         onSelectFile={setSelectedPath}
       />
+
+      {indexingStatus && (
+        <ExpandableSection
+          title="Indexing Pipeline, Logs & History"
+          meta={`${indexingStatus.state} · ${indexingStatus.progress}%`}
+          defaultOpen={expandIndexingByDefault}
+        >
+          <IndexingPanel
+            status={indexingStatus}
+            history={history}
+            onReindex={handleReindex}
+            reindexing={reindexing}
+          />
+        </ExpandableSection>
+      )}
     </div>
   );
 }

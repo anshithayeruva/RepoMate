@@ -67,19 +67,19 @@ export function getComplexityLevel(score: number): "low" | "medium" | "high" {
 
 export function getLanguageColor(language?: string): string {
   const map: Record<string, string> = {
-    TypeScript: "#DCE7E8",
-    JavaScript: "#E6CFA0",
-    Python: "#A9B9AE",
-    SQL: "#9FB4C7",
-    CSS: "#B9C9CB",
-    Go: "#8FB9BE",
-    Rust: "#C9A594",
-    Markdown: "#8FA1A3",
-    JSON: "#A9B9AE",
-    YAML: "#AAB9BA",
+    TypeScript: "#6F91C2",
+    JavaScript: "#A8BEDC",
+    Python: "#7F9FC4",
+    SQL: "#4F6F9C",
+    CSS: "#95B0D6",
+    Go: "#5F80B0",
+    Rust: "#C4A77C",
+    Markdown: "#8191AA",
+    JSON: "#5C7BA6",
+    YAML: "#A8B6CA",
   };
-  if (!language) return "#AAB9BA";
-  return map[language] ?? "#AAB9BA";
+  if (!language) return "#8191AA";
+  return map[language] ?? "#8191AA";
 }
 
 export function clamp(value: number, min: number, max: number): number {

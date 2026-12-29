@@ -8,7 +8,7 @@
   padding: 44px 24px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-md);
-  background-color: rgba(34, 51, 60, 0.45);
+  background-color: var(--bg-panel-subtle);
 }
 
 .icon {

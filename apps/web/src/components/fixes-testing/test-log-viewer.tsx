@@ -30,11 +30,11 @@ export function TestLogViewer({ logs }: TestLogViewerProps) {
               style={{
                 color:
                   log.level === "error"
-                    ? "#D98D89"
+                    ? "var(--accent-blush)"
                     : log.level === "success"
-                    ? "#8FBA9A"
+                    ? "var(--accent-mist)"
                     : log.level === "warn"
-                    ? "#E6C58D"
+                    ? "var(--accent-amber)"
                     : "var(--text-secondary)",
               }}
             >

@@ -1,27 +1,17 @@
-.headerMeta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-  color: var(--text-muted);
-}
-
-.sixStatsGrid {
+.asymGrid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
 }
 
-.statLink {
-  display: block;
-  transition: transform var(--transition-fast);
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.statLink:hover {
-  transform: translateY(-2px);
-}
-
-.repoRow {
+.row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -31,100 +21,74 @@
   transition: background-color var(--transition-fast);
 }
 
-.repoRow:last-child {
+.row:last-child {
   border-bottom: none;
 }
 
-.repoRow:hover {
+.row:hover {
   background-color: var(--bg-hover);
 }
 
-.repoMain {
+.rowMain {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
-.repoName {
-  font-size: 14px;
-  font-weight: 600;
+.rowTitle {
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.repoSub {
+.rowSub {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
-.repoMeta {
+.rowMeta {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
 }
 
-.listItem {
+.emptyPad {
+  padding: 22px 18px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.summaryStrip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--border-subtle);
-  transition: background-color var(--transition-fast);
+  gap: 14px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-panel-subtle);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
 }
 
-.listItem:last-child {
-  border-bottom: none;
-}
-
-.listItem:hover {
-  background-color: var(--bg-hover);
-}
-
-.listTitle {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.listSub {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.emptyPad {
-  padding: 24px 18px;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.errorBanner {
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(212, 140, 132, 0.45);
-  background-color: rgba(212, 140, 132, 0.12);
-  color: var(--accent-coral);
-  font-size: 13px;
-}
-
-@media (max-width: 1200px) {
-  .sixStatsGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (max-width: 1020px) {
+  .asymGrid {
+    grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 720px) {
-  .sixStatsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .repoRow,
-  .listItem {
+@media (max-width: 640px) {
+  .row {
     flex-direction: column;
     align-items: flex-start;
   }

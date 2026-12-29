@@ -99,15 +99,15 @@ export function FileTreeExplorer({
                 <>
                   {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   {isOpen ? (
-                    <FolderOpen size={14} color="#A9B9AE" />
+                    <FolderOpen size={14} color="#A8BEDC" />
                   ) : (
-                    <Folder size={14} color="#AAB9BA" />
+                    <Folder size={14} color="#A8B6CA" />
                   )}
                 </>
               ) : (
                 <>
                   <span style={{ width: 13 }} />
-                  <FileCode2 size={14} color={isActive ? "#DCE7E8" : "#7F9194"} />
+                  <FileCode2 size={14} color={isActive ? "#A8BEDC" : "#8191AA"} />
                 </>
               )}
               <span className={styles.nodeName}>{node.name}</span>

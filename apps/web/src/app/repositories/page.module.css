@@ -10,7 +10,7 @@
   position: relative;
   flex: 1;
   min-width: 240px;
-  max-width: 440px;
+  max-width: 420px;
 }
 
 .searchIcon {
@@ -24,18 +24,18 @@
 
 .searchInput {
   width: 100%;
-  height: 38px;
+  height: 36px;
   padding: 0 12px 0 36px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background-color: var(--bg-card);
+  background-color: var(--bg-input);
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .searchInput:focus {
   outline: none;
-  border-color: var(--accent-mist);
+  border-color: var(--accent-primary);
 }
 
 .filters {
@@ -46,142 +46,92 @@
 }
 
 .select {
-  height: 38px;
+  height: 36px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background-color: var(--bg-card);
+  background-color: var(--bg-input);
   color: var(--text-primary);
   font-size: 13px;
 }
 
-.repoGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+.tableWrap {
+  overflow-x: auto;
 }
 
-.repoCard {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
 }
 
-.repoCard:hover {
-  border-color: var(--border-strong);
-  background-color: #253842;
+.table th {
+  text-align: left;
+  padding: 11px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  background-color: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
 }
 
-.cardTop {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+.table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  vertical-align: middle;
 }
 
-.repoTitle {
-  margin: 0;
-  font-size: 15.5px;
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr {
+  transition: background-color var(--transition-fast);
+}
+
+.table tbody tr:hover {
+  background-color: var(--bg-hover);
+}
+
+.repoNameLink {
   font-weight: 600;
   color: var(--text-primary);
+  font-size: 13.5px;
+}
+
+.repoNameLink:hover {
+  color: var(--accent-secondary);
 }
 
 .repoBranch {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  margin-top: 2px;
   font-size: 11.5px;
   color: var(--text-muted);
-  margin-top: 3px;
+  font-family: var(--font-mono);
 }
 
-.repoDesc {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.langBar {
-  display: flex;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-  background-color: var(--bg-input);
-  gap: 1px;
-}
-
-.metrics {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.metricGroup {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.metricItem {
+.langCell {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
+  color: var(--text-primary);
 }
 
 .langDot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
-.cardFooter {
+.actionsCell {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.quickLinks {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.quickLink {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  padding: 4px 9px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--border);
-  background-color: rgba(23, 35, 43, 0.45);
-  transition: color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.quickLink:hover {
-  color: var(--accent-mist);
-  border-color: var(--accent-mist);
-}
-
-@media (max-width: 980px) {
-  .repoGrid {
-    grid-template-columns: 1fr;
-  }
+  justify-content: flex-end;
+  gap: 8px;
 }

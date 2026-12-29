@@ -2,28 +2,23 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  FileCode2,
-  FolderGit2,
-  GitBranch,
-  Layers3,
-  Network,
-  Plus,
-  Search,
-} from "lucide-react";
+import { FolderGit2, Plus, Search } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
+import { ErrorState, LoadingState } from "@/components/common/StateFeedback";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConnectRepoModal } from "@/components/repositories/ConnectRepoModal";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useRepositories } from "@/hooks/useRepositories";
-import { formatNumber, formatRelativeTime, getLanguageColor } from "@/lib/format";
+import { formatRelativeTime, getLanguageColor } from "@/lib/format";
 import type { RepositoryStatus } from "@/types";
 import styles from "./page.module.css";
 
 export default function RepositoriesPage() {
-  const { repositories, loading, error, addRepository } = useRepositories();
+  const { repositories, loading, error, reload, addRepository } = useRepositories();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | RepositoryStatus>("all");
   const [languageFilter, setLanguageFilter] = useState("all");
@@ -60,27 +55,24 @@ export default function RepositoriesPage() {
 
   return (
     <div className="pageContainer">
-      <div className="pageHeader">
-        <div className="pageTitleGroup">
-          <h1 className="pageTitle">Repository Explorer</h1>
-          <p className="pageSubtitle">
-            Manage connected repositories, monitor indexing status, and launch code analysis tools.
-          </p>
-        </div>
-        <div className="pageActions">
+      <PageHeader
+        eyebrow="Workspace"
+        title="Repositories"
+        description="Connect and inspect your codebases. Select a repository to explore files, structure, dependencies, or semantic search."
+        actions={
           <Button variant="primary" onClick={() => setModalOpen(true)}>
             <Plus size={15} />
             Connect Repository
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <div className={styles.toolbar}>
         <div className={styles.searchWrap}>
-          <Search size={15} className={styles.searchIcon} />
+          <Search size={14} className={styles.searchIcon} />
           <input
             className={styles.searchInput}
-            placeholder="Search repositories by name, description, or language..."
+            placeholder="Search repositories..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -127,19 +119,15 @@ export default function RepositoriesPage() {
         </div>
       </div>
 
-      {error && (
-        <EmptyState
-          icon={<AlertTriangle size={20} />}
-          title="Unable to load repositories"
-          description={error}
-        />
-      )}
+      {loading && <LoadingState message="Loading repositories..." />}
+
+      {error && <ErrorState message={error} onRetry={() => void reload()} />}
 
       {!loading && !error && filtered.length === 0 && (
         <EmptyState
           icon={<FolderGit2 size={20} />}
-          title="No matching repositories"
-          description="Try clearing your search filters or connect a new repository to begin indexing."
+          title="No repositories found"
+          description="Try adjusting your search filters or connect a new repository to begin indexing."
           action={
             <Button variant="primary" onClick={() => setModalOpen(true)}>
               <Plus size={14} />
@@ -149,85 +137,62 @@ export default function RepositoriesPage() {
         />
       )}
 
-      {!error && filtered.length > 0 && (
-        <div className={styles.repoGrid}>
-          {filtered.map((repo) => (
-            <div key={repo.id} className={styles.repoCard}>
-              <div className={styles.cardTop}>
-                <div>
-                  <Link href={`/repositories/${repo.id}`}>
-                    <h2 className={styles.repoTitle}>{repo.fullName}</h2>
-                  </Link>
-                  <div className={styles.repoBranch}>
-                    <GitBranch size={12} />
-                    <span>{repo.defaultBranch}</span>
-                    <span>·</span>
-                    <code>{repo.lastCommitSha}</code>
-                  </div>
-                </div>
-                <StatusBadge status={repo.status} />
-              </div>
-
-              <p className={styles.repoDesc}>{repo.description}</p>
-
-              <div className={styles.langBar} title={repo.languages.map((l) => `${l.language} ${l.percentage}%`).join(" · ")}>
-                {repo.languages.map((lang) => (
-                  <div
-                    key={lang.language}
-                    style={{
-                      width: `${lang.percentage}%`,
-                      backgroundColor: lang.color,
-                    }}
-                  />
+      {!loading && !error && filtered.length > 0 && (
+        <Card>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Repository</th>
+                  <th>Language</th>
+                  <th>Visibility</th>
+                  <th>Status</th>
+                  <th>Last Indexed</th>
+                  <th style={{ textAlign: "right" }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((repo) => (
+                  <tr key={repo.id}>
+                    <td>
+                      <Link href={`/repositories/${repo.id}`} className={styles.repoNameLink}>
+                        {repo.fullName}
+                      </Link>
+                      <div className={styles.repoBranch}>
+                        {repo.defaultBranch} · {repo.totalFiles} files
+                      </div>
+                    </td>
+                    <td>
+                      <span className={styles.langCell}>
+                        <span
+                          className={styles.langDot}
+                          style={{ backgroundColor: getLanguageColor(repo.primaryLanguage) }}
+                        />
+                        {repo.primaryLanguage}
+                      </span>
+                    </td>
+                    <td>
+                      <Badge tone="neutral">{repo.visibility}</Badge>
+                    </td>
+                    <td>
+                      <StatusBadge status={repo.status} />
+                    </td>
+                    <td>{formatRelativeTime(repo.lastIndexedAt)}</td>
+                    <td>
+                      <div className={styles.actionsCell}>
+                        <Link href={`/repositories/${repo.id}`}>
+                          <Button variant="secondary" size="sm">
+                            Open
+                          </Button>
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
                 ))}
-              </div>
-
-              <div className={styles.metrics}>
-                <div className={styles.metricGroup}>
-                  <span className={styles.metricItem}>
-                    <span
-                      className={styles.langDot}
-                      style={{ backgroundColor: getLanguageColor(repo.primaryLanguage) }}
-                    />
-                    {repo.primaryLanguage}
-                  </span>
-                  <span className={styles.metricItem}>
-                    <FileCode2 size={13} />
-                    {formatNumber(repo.totalFiles)} files
-                  </span>
-                  <span className={styles.metricItem}>
-                    <Layers3 size={13} />
-                    {formatNumber(repo.totalSymbols)} symbols
-                  </span>
-                  <span className={styles.metricItem}>
-                    <Network size={13} />
-                    {formatNumber(repo.dependencyCount)} edges
-                  </span>
-                </div>
-                <span>Indexed {formatRelativeTime(repo.lastIndexedAt)}</span>
-              </div>
-
-              <div className={styles.cardFooter}>
-                <div className={styles.quickLinks}>
-                  <Link href={`/repositories/${repo.id}/structure`} className={styles.quickLink}>
-                    Structure
-                  </Link>
-                  <Link href={`/repositories/${repo.id}/dependencies`} className={styles.quickLink}>
-                    Dependencies
-                  </Link>
-                  <Link href={`/repositories/${repo.id}/search`} className={styles.quickLink}>
-                    Search
-                  </Link>
-                </div>
-                <Link href={`/repositories/${repo.id}`}>
-                  <Button variant="secondary" size="sm">
-                    Open Workspace
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
 
       <ConnectRepoModal

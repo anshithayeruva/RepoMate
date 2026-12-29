@@ -26,12 +26,12 @@ import type {
 import styles from "./page.module.css";
 
 const LAYER_COLORS: Record<DependencyNodeLayer, string> = {
-  ui: "#DCE7E8",
-  feature: "#A9B9AE",
-  service: "#9FB4C7",
-  domain: "#C7D8D6",
-  infra: "#B7A6C4",
-  external: "#D9B984",
+  ui: "#A8BEDC",
+  feature: "#6F91C2",
+  service: "#7F9FC4",
+  domain: "#8FA9CC",
+  infra: "#4F6F9C",
+  external: "#C4A77C",
 };
 
 export default function DependenciesPage({
@@ -229,7 +229,7 @@ export default function DependenciesPage({
                       markerHeight="6"
                       orient="auto-start-reverse"
                     >
-                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5D747C" />
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F6F9C" />
                     </marker>
                     <marker
                       id="arrow-cycle"
@@ -240,7 +240,7 @@ export default function DependenciesPage({
                       markerHeight="6"
                       orient="auto-start-reverse"
                     >
-                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D48C84" />
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C77E88" />
                     </marker>
                   </defs>
 
@@ -253,10 +253,10 @@ export default function DependenciesPage({
                       const isConnected =
                         edge.source === selectedId || edge.target === selectedId;
                       const stroke = edge.isCircular
-                        ? "#D48C84"
+                        ? "#C77E88"
                         : isConnected
-                        ? "#DCE7E8"
-                        : "#465D66";
+                        ? "#A8BEDC"
+                        : "#354B69";
 
                       const midX = (source.x + target.x) / 2;
                       const midY = (source.y + target.y) / 2 + (edge.isCircular ? -26 : 0);
@@ -292,13 +292,13 @@ export default function DependenciesPage({
                             width={w}
                             height={h}
                             rx={9}
-                            fill={isSelected ? "#2B3D46" : "#22333C"}
+                            fill={isSelected ? "#263E5D" : "#142238"}
                             stroke={
                               node.isCircular
-                                ? "#D48C84"
+                                ? "#C77E88"
                                 : isSelected
-                                ? "#DCE7E8"
-                                : "#34464D"
+                                ? "#A8BEDC"
+                                : "#26364C"
                             }
                             strokeWidth={isSelected ? 2 : 1.2}
                           />
@@ -306,7 +306,7 @@ export default function DependenciesPage({
                           <text
                             x={27}
                             y={19}
-                            fill="#FFF9E9"
+                            fill="#E7EDF7"
                             fontSize={11.5}
                             fontFamily="JetBrains Mono, monospace"
                             fontWeight={600}
@@ -318,7 +318,7 @@ export default function DependenciesPage({
                           <text
                             x={27}
                             y={33}
-                            fill="#AAB9BA"
+                            fill="#A8B6CA"
                             fontSize={9.5}
                             fontFamily="Inter, sans-serif"
                           >
@@ -338,7 +338,7 @@ export default function DependenciesPage({
                   </span>
                 ))}
                 <span className={styles.legendItem}>
-                  <span className={styles.legendDot} style={{ backgroundColor: "#D48C84" }} />
+                  <span className={styles.legendDot} style={{ backgroundColor: "#C77E88" }} />
                   circular cycle
                 </span>
               </div>

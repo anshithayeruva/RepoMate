@@ -15,11 +15,11 @@ interface InvestigationProgressProps {
 function StageIcon({ status }: { status: InvestigationStageStatus }) {
   switch (status) {
     case "completed":
-      return <CheckCircle2 size={16} color="#8FBA9A" />;
+      return <CheckCircle2 size={16} color="var(--accent-mist)" />;
     case "running":
-      return <Loader2 size={16} color="#E6C58D" className="spin" />;
+      return <Loader2 size={16} color="var(--accent-amber)" className="spin" />;
     case "failed":
-      return <XCircle size={16} color="#D98D89" />;
+      return <XCircle size={16} color="var(--accent-blush)" />;
     default:
       return <Circle size={16} color="var(--text-muted)" />;
   }

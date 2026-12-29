@@ -36,7 +36,8 @@
 .pipeline {
   display: flex;
   flex-direction: row;
-  gap: 10px;
+  align-items: stretch;
+  gap: 0;
   overflow-x: auto;
   padding-bottom: 6px;
 }
@@ -45,35 +46,55 @@
   .pipeline {
     flex-direction: column;
     overflow-x: visible;
+    gap: 10px;
   }
 }
 
 .pipelineStage {
-  flex: 1 0 155px;
+  position: relative;
+  flex: 1 0 160px;
+  margin-right: 18px;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 12px;
+  padding: 13px 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.pipelineStage:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: -19px;
+  top: 50%;
+  width: 18px;
+  height: 1px;
+  background-color: var(--accent-primary);
+  opacity: 0.55;
+}
+
+.pipelineStage:last-child {
+  margin-right: 0;
 }
 
 .pipelineStage:hover {
-  border-color: var(--accent-mist);
+  border-color: var(--accent-secondary);
+  background: var(--bg-elevated-hover);
 }
 
 .pipelineStageRunning {
-  border-color: #e6c58d;
+  border-color: var(--accent-secondary);
+  background: var(--bg-selected);
 }
 
 .pipelineStageCompleted {
-  border-color: rgba(143, 186, 154, 0.45);
+  border-color: var(--accent-success);
 }
 
 .pipelineStageFailed {
-  border-color: rgba(217, 141, 137, 0.55);
+  border-color: var(--accent-error);
 }

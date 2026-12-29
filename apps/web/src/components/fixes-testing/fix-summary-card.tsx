@@ -25,7 +25,7 @@ export function FixSummaryCard({ fix }: FixSummaryCardProps) {
         }}
       >
         <h2 className={styles.cardTitle} style={{ margin: 0 }}>
-          <Sparkles size={16} color="#E6C58D" />
+          <Sparkles size={16} color="var(--accent-mist)" />
           {fix.title}
         </h2>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -70,8 +70,8 @@ export function FixSummaryCard({ fix }: FixSummaryCardProps) {
                 </span>
               </div>
               <div style={{ display: "flex", gap: 8, fontSize: 12 }}>
-                <span style={{ color: "#8FBA9A" }}>+{file.diff.additions}</span>
-                <span style={{ color: "#D98D89" }}>-{file.diff.deletions}</span>
+                <span style={{ color: "var(--accent-mist-light)" }}>+{file.diff.additions}</span>
+                <span style={{ color: "var(--accent-blush)" }}>-{file.diff.deletions}</span>
               </div>
             </div>
           ))}

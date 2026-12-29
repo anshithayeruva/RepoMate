@@ -1,44 +1,95 @@
-/* RepoMate Design Tokens — Plain CSS (No Tailwind) */
+/* RepoMate — ATLANTIC NOIR Design System (Plain CSS, No Tailwind)
+ * Deep-ocean engineering workstation palette:
+ *   Main background:     #070D18
+ *   Sidebar:             #0D1728
+ *   Cards:               #142238
+ *   Elevated surfaces:   #1B2D47
+ *   Selected navigation: #263E5D
+ *   Primary accent:      #6F91C2 (muted arctic blue)
+ *   Secondary accent:    #A8BEDC (icy blue)
+ *   Primary text:        #E7EDF7 (frost white)
+ *   Secondary text:      #A8B6CA
+ *   Muted text:          #8191AA
+ *   Borders:             #26364C
+ *   Success:             #7F9FC4
+ *   Warning:             #C4A77C
+ *   Error:               #C77E88
+ * Restrictions: no green, no pink, no purple, no copper, no neon.
+ */
 :root {
-  --bg-app: #17232b;
-  --bg-sidebar: #1b2a33;
-  --bg-card: #22333c;
-  --bg-elevated: #2b3d46;
-  --bg-input: #141f27;
-  --bg-code: #121c23;
-  --bg-hover: rgba(220, 231, 232, 0.06);
-  --bg-active: rgba(220, 231, 232, 0.11);
+  /* Core Atlantic Noir Surface Tokens */
+  --bg-app: #070d18;
+  --bg-sidebar: #0d1728;
+  --bg-card: #142238;
+  --bg-card-hover: #182942;
+  --bg-elevated: #1b2d47;
+  --bg-elevated-hover: #213654;
+  --bg-selected: #263e5d;
+  --bg-input: #0a1322;
+  --bg-code: #0a1220;
+  --bg-hover: rgba(111, 145, 194, 0.08);
+  --bg-active: #263e5d;
+  --bg-topbar: rgba(7, 13, 24, 0.88);
+  --bg-overlay: rgba(7, 13, 24, 0.78);
+  --bg-panel-subtle: rgba(13, 23, 40, 0.6);
 
-  --text-primary: #fff9e9;
-  --text-secondary: #aab9ba;
-  --text-muted: #7f9194;
+  /* Text Hierarchy */
+  --text-primary: #e7edf7;
+  --text-secondary: #a8b6ca;
+  --text-muted: #8191aa;
+  --text-on-accent: #070d18;
 
-  --accent-mist: #dce7e8;
-  --accent-sage: #a9b9ae;
-  --accent-amber: #d9b984;
-  --accent-coral: #d48c84;
-  --accent-blue: #9fb4c7;
+  /* Accent & Status Tokens */
+  --accent-primary: #6f91c2;
+  --accent-primary-hover: #82a2cf;
+  --accent-secondary: #a8bedc;
+  --accent-success: #7f9fc4;
+  --accent-warning: #c4a77c;
+  --accent-error: #c77e88;
 
-  --border: #34464d;
-  --border-strong: #465d66;
-  --border-subtle: rgba(52, 70, 77, 0.55);
+  /* Legacy Variable Aliases mapped strictly to Atlantic Noir */
+  --accent-mist: var(--accent-secondary);
+  --accent-mist-light: var(--accent-secondary);
+  --accent-mist-strong: var(--accent-primary);
+  --accent-sage: var(--accent-success);
+  --accent-blush: var(--accent-error);
+  --accent-blue: var(--accent-primary);
+  --accent-amber: var(--accent-warning);
+  --accent-coral: var(--accent-error);
 
+  /* Data Visualization Blues */
+  --chart-1: #6f91c2;
+  --chart-2: #a8bedc;
+  --chart-3: #4f6f9c;
+  --chart-4: #365075;
+  --chart-5: #7f9fc4;
+
+  /* Borders */
+  --border: #26364c;
+  --border-strong: #354b69;
+  --border-subtle: rgba(38, 54, 76, 0.65);
+
+  /* Radii */
   --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
 
-  --shadow-sm: 0 1px 2px rgba(7, 13, 17, 0.35);
-  --shadow-md: 0 10px 28px rgba(7, 13, 17, 0.38);
-  --shadow-lg: 0 22px 48px rgba(7, 13, 17, 0.5);
+  /* Shadows (subtle oceanic depth, zero glow) */
+  --shadow-sm: 0 1px 2px rgba(3, 7, 14, 0.45);
+  --shadow-md: 0 10px 26px rgba(3, 7, 14, 0.55);
+  --shadow-lg: 0 22px 48px rgba(3, 7, 14, 0.72);
 
-  --sidebar-width: 248px;
+  /* Layout */
+  --sidebar-width: 260px;
   --topbar-height: 60px;
 
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Typography */
+  --font-sans: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+  /* Motion */
   --transition-fast: 140ms ease;
   --transition-med: 220ms ease;
 }
@@ -68,6 +119,10 @@ a {
   text-decoration: none;
 }
 
+a:hover {
+  color: var(--accent-secondary);
+}
+
 button,
 input,
 select,
@@ -85,10 +140,10 @@ pre {
   font-family: var(--font-mono);
 }
 
-/* Custom dark scrollbars */
+/* Custom subtle ocean scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -106,15 +161,15 @@ pre {
 
 /* Accessible focus outlines */
 :focus-visible {
-  outline: 2px solid var(--accent-mist);
+  outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
-/* Shared utility classes for pages */
+/* Shared editorial page layout utilities */
 .pageContainer {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
@@ -122,10 +177,12 @@ pre {
 
 .pageHeader {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .pageTitleGroup {
@@ -136,10 +193,11 @@ pre {
 
 .pageTitle {
   margin: 0;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
+  line-height: 1.2;
 }
 
 .pageSubtitle {
@@ -203,10 +261,10 @@ pre {
   }
   50% {
     opacity: 0.45;
-    transform: scale(0.85);
+    transform: scale(0.86);
   }
 }
 
 .pulseDot {
-  animation: pulseDot 1.6s ease-in-out infinite;
+  animation: pulseDot 1.8s ease-in-out infinite;
 }

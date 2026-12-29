@@ -34,7 +34,7 @@
 .canvasWrap {
   position: relative;
   background-color: var(--bg-code);
-  background-image: radial-gradient(rgba(170, 185, 186, 0.12) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(111, 145, 194, 0.14) 1px, transparent 1px);
   background-size: 22px 22px;
   overflow: hidden;
   min-height: 460px;
@@ -130,8 +130,8 @@
 .cycleBox {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(212, 140, 132, 0.35);
-  background-color: rgba(212, 140, 132, 0.08);
+  border: 1px solid rgba(199, 126, 136, 0.36);
+  background-color: rgba(199, 126, 136, 0.1);
   font-size: 12px;
   color: var(--accent-coral);
   font-family: var(--font-mono);
@@ -155,7 +155,7 @@
   font-weight: 600;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-subtle);
-  background-color: rgba(23, 35, 43, 0.25);
+  background-color: var(--bg-panel-subtle);
 }
 
 .table td {

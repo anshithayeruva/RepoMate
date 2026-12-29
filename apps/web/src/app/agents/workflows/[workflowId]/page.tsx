@@ -145,7 +145,7 @@ export default function WorkflowDetailsPage() {
                     <div>Input: {stage.inputSummary || "—"}</div>
                     <div>Output: {stage.outputSummary || "—"}</div>
                     {stage.errorMessage && (
-                      <div style={{ color: "#D98D89" }}>Error: {stage.errorMessage}</div>
+                      <div style={{ color: "var(--accent-blush)" }}>Error: {stage.errorMessage}</div>
                     )}
                   </div>
                 )}

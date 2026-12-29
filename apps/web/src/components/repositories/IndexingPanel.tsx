@@ -25,10 +25,10 @@ export interface IndexingPanelProps {
 }
 
 function StageIcon({ stage }: { stage: IndexingStage }) {
-  if (stage.status === "completed") return <CheckCircle2 size={16} color="#A9B9AE" />;
-  if (stage.status === "active") return <Loader2 size={16} color="#DCE7E8" className="spin" />;
-  if (stage.status === "failed") return <AlertCircle size={16} color="#D48C84" />;
-  return <Circle size={16} color="#7F9194" />;
+  if (stage.status === "completed") return <CheckCircle2 size={16} color="#7F9FC4" />;
+  if (stage.status === "active") return <Loader2 size={16} color="#A8BEDC" className="spin" />;
+  if (stage.status === "failed") return <AlertCircle size={16} color="#C77E88" />;
+  return <Circle size={16} color="#8191AA" />;
 }
 
 export function IndexingPanel({

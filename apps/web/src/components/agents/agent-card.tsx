@@ -29,19 +29,19 @@ function getAgentIcon(agentId: string) {
     case "code-analysis-agent":
       return <Code2 size={18} color="var(--accent-mist)" />;
     case "bug-investigation-agent":
-      return <Bug size={18} color="#E6C58D" />;
+      return <Bug size={18} color="var(--accent-amber)" />;
     case "root-cause-agent":
-      return <Activity size={18} color="#D98D89" />;
+      return <Activity size={18} color="var(--accent-blush)" />;
     case "impact-analysis-agent":
-      return <Network size={18} color="var(--accent-sage)" />;
+      return <Network size={18} color="var(--accent-mist)" />;
     case "fix-generation-agent":
-      return <Wrench size={18} color="#E6C58D" />;
+      return <Wrench size={18} color="var(--accent-mist-light)" />;
     case "test-generation-agent":
       return <FlaskConical size={18} color="var(--accent-mist)" />;
     case "test-execution-agent":
-      return <Play size={18} color="#8FBA9A" />;
+      return <Play size={18} color="var(--accent-mist)" />;
     case "verification-agent":
-      return <CheckCircle2 size={18} color="#8FBA9A" />;
+      return <CheckCircle2 size={18} color="var(--accent-mist-light)" />;
     default:
       return <Bot size={18} color="var(--accent-mist)" />;
   }

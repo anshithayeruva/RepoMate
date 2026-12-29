@@ -57,13 +57,13 @@
 }
 
 .diffLineAdded {
-  background: rgba(143, 186, 154, 0.14);
-  color: #dce7e8;
+  background: rgba(127, 159, 196, 0.16);
+  color: var(--accent-secondary);
 }
 
 .diffLineRemoved {
-  background: rgba(217, 141, 137, 0.14);
-  color: #d98d89;
+  background: rgba(199, 126, 136, 0.14);
+  color: var(--accent-error);
 }
 
 .diffLineContext {

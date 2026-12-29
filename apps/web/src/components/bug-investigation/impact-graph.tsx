@@ -32,9 +32,9 @@ export function ImpactGraph({
   });
 
   const getStroke = (level: ImpactGraphNode["impactLevel"]) => {
-    if (level === "high") return "#D98D89";
-    if (level === "medium") return "#E6C58D";
-    return "#8FBA9A";
+    if (level === "high") return "#C77E88";
+    if (level === "medium") return "#C4A77C";
+    return "#7F9FC4";
   };
 
   return (
@@ -61,7 +61,7 @@ export function ImpactGraph({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#7f9194" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#8191AA" />
             </marker>
           </defs>
 
@@ -76,14 +76,14 @@ export function ImpactGraph({
                   y1={from.y}
                   x2={to.x}
                   y2={to.y}
-                  stroke="#465d66"
+                  stroke="#354B69"
                   strokeWidth={1.8}
                   markerEnd="url(#impact-arrow)"
                 />
                 <text
                   x={(from.x + to.x) / 2}
                   y={(from.y + to.y) / 2 - 6}
-                  fill="#aab9ba"
+                  fill="#A8B6CA"
                   fontSize={10}
                   textAnchor="middle"
                 >
@@ -111,14 +111,14 @@ export function ImpactGraph({
                   width={172}
                   height={52}
                   rx={10}
-                  fill={isSelected ? "#2B3D46" : "#22333C"}
-                  stroke={isSelected ? "#FFF9E9" : stroke}
+                  fill={isSelected ? "#263E5D" : "#142238"}
+                  stroke={isSelected ? "#E7EDF7" : stroke}
                   strokeWidth={isSelected ? 2 : 1.5}
                 />
                 <text
                   x={pos.x}
                   y={pos.y - 3}
-                  fill="#FFF9E9"
+                  fill="#E7EDF7"
                   fontSize={12}
                   fontWeight={600}
                   textAnchor="middle"

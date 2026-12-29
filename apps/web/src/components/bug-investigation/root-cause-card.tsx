@@ -38,8 +38,8 @@ export function RootCauseCard({ report }: RootCauseCardProps) {
             {report.flow.relevantCode}
           </span>
         </div>
-        <div className={styles.flowStep} style={{ borderColor: "rgba(217, 141, 137, 0.4)" }}>
-          <span className={styles.flowStepLabel} style={{ color: "#D98D89" }}>
+        <div className={styles.flowStep} style={{ borderColor: "rgba(199, 126, 136, 0.4)" }}>
+          <span className={styles.flowStepLabel} style={{ color: "var(--accent-blush)" }}>
             4. Root Cause
           </span>
           <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
@@ -60,7 +60,7 @@ export function RootCauseCard({ report }: RootCauseCardProps) {
           }}
         >
           <h2 className={styles.cardTitle} style={{ margin: 0 }}>
-            <AlertTriangle size={16} color="#E6C58D" />
+            <AlertTriangle size={16} color="var(--accent-amber)" />
             {report.summary}
           </h2>
           <span className={`${styles.badge} ${styles.badgeCompleted}`}>

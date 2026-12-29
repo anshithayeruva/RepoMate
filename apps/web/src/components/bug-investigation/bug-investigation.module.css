@@ -227,30 +227,30 @@
 .badgeCritical,
 .badgeFailed,
 .badgeHigh {
-  background: rgba(217, 141, 137, 0.14);
-  color: #d98d89;
-  border: 1px solid rgba(217, 141, 137, 0.35);
+  background: rgba(199, 126, 136, 0.14);
+  color: var(--accent-error);
+  border: 1px solid rgba(199, 126, 136, 0.36);
 }
 
 .badgeMedium,
 .badgeInProgress,
 .badgeWarning {
-  background: rgba(230, 197, 141, 0.14);
-  color: #e6c58d;
-  border: 1px solid rgba(230, 197, 141, 0.35);
+  background: rgba(196, 167, 124, 0.14);
+  color: var(--accent-warning);
+  border: 1px solid rgba(196, 167, 124, 0.34);
 }
 
 .badgeSuccess,
 .badgeCompleted,
 .badgeLow {
-  background: rgba(143, 186, 154, 0.14);
-  color: #8fba9a;
-  border: 1px solid rgba(143, 186, 154, 0.35);
+  background: rgba(127, 159, 196, 0.16);
+  color: var(--accent-success);
+  border: 1px solid rgba(127, 159, 196, 0.34);
 }
 
 .badgeNeutral,
 .badgePending {
-  background: rgba(220, 231, 232, 0.1);
+  background: rgba(111, 145, 194, 0.08);
   color: var(--text-secondary);
   border: 1px solid var(--border);
 }
@@ -258,7 +258,7 @@
 .drawerBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(7, 13, 17, 0.6);
+  background: var(--bg-overlay);
   z-index: 40;
   display: flex;
   justify-content: flex-end;

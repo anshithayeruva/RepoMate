@@ -18,8 +18,8 @@ export function CodeDiffViewer({ fileChange }: CodeDiffViewerProps) {
           {diff.filePath}
         </span>
         <div style={{ display: "flex", gap: 12, fontSize: 12 }}>
-          <span style={{ color: "#8FBA9A" }}>+{diff.additions} additions</span>
-          <span style={{ color: "#D98D89" }}>-{diff.deletions} deletions</span>
+          <span style={{ color: "var(--accent-mist-light)" }}>+{diff.additions} additions</span>
+          <span style={{ color: "var(--accent-blush)" }}>-{diff.deletions} deletions</span>
         </div>
       </div>
 

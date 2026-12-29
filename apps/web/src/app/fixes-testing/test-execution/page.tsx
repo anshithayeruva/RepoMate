@@ -127,7 +127,7 @@ export default function TestExecutionPage() {
         <div
           className={styles.card}
           style={{
-            borderColor: "rgba(217, 141, 137, 0.45)",
+            borderColor: "rgba(199, 126, 136, 0.4)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -135,7 +135,7 @@ export default function TestExecutionPage() {
             flexWrap: "wrap",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#D98D89" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--accent-blush)" }}>
             <AlertCircle size={18} />
             <span style={{ fontSize: 13 }}>{errorMsg}</span>
           </div>

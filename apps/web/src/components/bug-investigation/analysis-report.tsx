@@ -81,7 +81,7 @@ export function AnalysisReport({ report }: AnalysisReportProps) {
 
       <div className={styles.card}>
         <h2 className={styles.cardTitle}>
-          <Sparkles size={16} color="#E6C58D" />
+          <Sparkles size={16} color="var(--accent-mist)" />
           AI Hypotheses (Requires Verification)
         </h2>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -106,9 +106,9 @@ export function AnalysisReport({ report }: AnalysisReportProps) {
               >
                 <span style={{ fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
                   {hyp.likelihood === "high" ? (
-                    <CheckCircle2 size={14} color="#8FBA9A" />
+                    <CheckCircle2 size={14} color="var(--accent-mist)" />
                   ) : (
-                    <AlertCircle size={14} color="#E6C58D" />
+                    <AlertCircle size={14} color="var(--accent-amber)" />
                   )}
                   {hyp.title}
                 </span>

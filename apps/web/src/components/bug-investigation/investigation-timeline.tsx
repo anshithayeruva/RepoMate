@@ -30,11 +30,11 @@ export function InvestigationTimeline({ events }: InvestigationTimelineProps) {
                 paddingLeft: 12,
                 borderLeft: `2px solid ${
                   ev.type === "success"
-                    ? "#8FBA9A"
+                    ? "var(--accent-mist)"
                     : ev.type === "error"
-                    ? "#D98D89"
+                    ? "var(--accent-blush)"
                     : ev.type === "warning"
-                    ? "#E6C58D"
+                    ? "var(--accent-amber)"
                     : "var(--border-strong)"
                 }`,
               }}

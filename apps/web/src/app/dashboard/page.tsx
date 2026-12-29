@@ -9,11 +9,11 @@ import {
   CheckCircle2,
   FolderGit2,
   RefreshCw,
-  SearchCheck,
-  Sparkles,
   Wrench,
 } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
+import { ErrorState, LoadingState } from "@/components/common/StateFeedback";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -48,300 +48,218 @@ export default function DashboardPage() {
     void loadOverview(false);
   }, [loadOverview]);
 
-  const todayLabel = new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date());
-
   const stats = overview?.stats;
+  const recentActivity = [
+    ...(overview?.recentInvestigations ?? []).slice(0, 3).map((inv) => ({
+      id: `inv-${inv.id}`,
+      title: inv.issueTitle,
+      subtitle: `${inv.repositoryName} · Investigation`,
+      time: formatRelativeTime(inv.startedAt),
+      status: inv.status,
+      tone: (inv.status === "completed"
+        ? "sage"
+        : inv.status === "failed"
+        ? "coral"
+        : "amber") as "sage" | "coral" | "amber",
+      href: `/bug-investigation/analysis/${inv.issueId}`,
+    })),
+    ...(overview?.recentFixes ?? []).slice(0, 2).map((fix) => ({
+      id: `fix-${fix.id}`,
+      title: fix.title,
+      subtitle: `${fix.filesCount} file(s) · Fix Proposal`,
+      time: "Pending review",
+      status: fix.approvalStatus,
+      tone: (fix.approvalStatus === "approved"
+        ? "sage"
+        : fix.approvalStatus === "rejected"
+        ? "coral"
+        : "amber") as "sage" | "coral" | "amber",
+      href: "/fixes-testing/fix-generation",
+    })),
+  ];
 
   return (
     <div className="pageContainer">
-      <div className="pageHeader">
-        <div className="pageTitleGroup">
-          <h1 className="pageTitle">Dashboard</h1>
-          <p className="pageSubtitle">
-            Your engineering workspace at a glance. Welcome back — {todayLabel}.
-          </p>
-        </div>
-        <div className="pageActions">
-          <Button variant="secondary" onClick={() => void loadOverview(true)} disabled={refreshing}>
-            <RefreshCw size={14} />
-            {refreshing ? "Refreshing..." : "Refresh"}
-          </Button>
-          <Link href="/repositories">
-            <Button variant="primary">
-              <FolderGit2 size={15} />
-              Repositories
+      <PageHeader
+        eyebrow="Overview"
+        title="Welcome to RepoMate"
+        description="A quiet overview of your connected repositories, open investigations, proposed fixes, and AI agents."
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => void loadOverview(true)}
+              disabled={refreshing}
+            >
+              <RefreshCw size={14} className={refreshing ? "spin" : ""} />
+              {refreshing ? "Refreshing..." : "Refresh"}
             </Button>
-          </Link>
-        </div>
-      </div>
+            <Link href="/repositories">
+              <Button variant="primary">
+                <FolderGit2 size={15} />
+                Open Repositories
+              </Button>
+            </Link>
+          </>
+        }
+      />
 
-      {error && <div className={styles.errorBanner}>{error}</div>}
+      {error && <ErrorState message={error} onRetry={() => void loadOverview(true)} />}
 
-      <div className={styles.sixStatsGrid}>
-        <Link href="/repositories" className={styles.statLink}>
+      <div className="statsGrid">
+        <Link href="/repositories">
           <StatCard
-            label="Total Repositories"
+            label="Repositories"
             value={loading ? "—" : (stats?.totalRepositories ?? 0)}
-            meta="Connected workspaces"
+            meta={`${stats?.indexedRepositories ?? 0} indexed and searchable`}
             icon={<FolderGit2 size={16} />}
           />
         </Link>
-        <Link href="/repositories" className={styles.statLink}>
-          <StatCard
-            label="Indexed Repositories"
-            value={loading ? "—" : (stats?.indexedRepositories ?? 0)}
-            meta="Ready for AST & search"
-            metaTone="positive"
-            icon={<Sparkles size={16} />}
-          />
-        </Link>
-        <Link href="/bug-investigation/issues" className={styles.statLink}>
+        <Link href="/bug-investigation/issues">
           <StatCard
             label="Open Issues"
             value={loading ? "—" : (stats?.openIssues ?? 0)}
-            meta="Tracked GitHub bugs"
+            meta={`${stats?.totalInvestigations ?? 0} investigations started`}
             metaTone={(stats?.openIssues ?? 0) > 0 ? "warning" : "default"}
             icon={<Bug size={16} />}
           />
         </Link>
-        <Link href="/bug-investigation" className={styles.statLink}>
+        <Link href="/fixes-testing/fix-generation">
           <StatCard
-            label="Investigations"
-            value={loading ? "—" : (stats?.totalInvestigations ?? 0)}
-            meta="AI root cause runs"
-            icon={<SearchCheck size={16} />}
-          />
-        </Link>
-        <Link href="/fixes-testing/fix-generation" className={styles.statLink}>
-          <StatCard
-            label="Generated Fixes"
+            label="Proposed Fixes"
             value={loading ? "—" : (stats?.generatedFixes ?? 0)}
-            meta="Patch proposals"
+            meta="Awaiting review or verified"
             icon={<Wrench size={16} />}
           />
         </Link>
-        <Link href="/fixes-testing/test-execution" className={styles.statLink}>
+        <Link href="/fixes-testing/test-execution">
           <StatCard
             label="Tests Passed"
             value={loading ? "—" : (stats?.testsPassed ?? 0)}
-            meta={`${stats?.totalTestsExecuted ?? 0} total runs`}
+            meta={`${stats?.totalTestsExecuted ?? 0} total sandbox runs`}
             metaTone="positive"
             icon={<CheckCircle2 size={16} />}
           />
         </Link>
       </div>
 
-      <div className="twoColGrid">
-        <Card>
-          <CardHeader
-            title="Your Repositories"
-            subtitle="Connected GitHub & local repositories"
-            action={
-              <Link href="/repositories">
-                <Button variant="ghost" size="sm">
-                  View all <ArrowRight size={13} />
-                </Button>
-              </Link>
-            }
-          />
-          <div>
-            {!loading && (overview?.repositories.length ?? 0) === 0 ? (
-              <div className={styles.emptyPad}>
-                No repositories connected yet. Connect a GitHub repository to begin indexing.
-              </div>
-            ) : (
-              (overview?.repositories ?? []).map((repo) => (
-                <Link key={repo.id} href={`/repositories/${repo.id}`} className={styles.repoRow}>
-                  <div className={styles.repoMain}>
-                    <span className={styles.repoName}>{repo.name}</span>
-                    <span className={styles.repoSub}>
-                      <span>{repo.owner}</span>
-                      <span>·</span>
-                      <span>{repo.primaryLanguage || "Unknown"}</span>
-                      <span>·</span>
-                      <span>{repo.totalFiles} files</span>
-                    </span>
-                  </div>
-                  <div className={styles.repoMeta}>
-                    <StatusBadge status={repo.status as "indexed"} />
-                    <span className={styles.listSub}>
-                      {repo.lastIndexedAt ? formatRelativeTime(repo.lastIndexedAt) : "Not indexed"}
-                    </span>
-                  </div>
+      {loading ? (
+        <LoadingState message="Loading workspace overview..." />
+      ) : (
+        <div className={styles.asymGrid}>
+          <Card>
+            <CardHeader
+              title="Repositories"
+              subtitle="Recently connected codebases"
+              action={
+                <Link href="/repositories">
+                  <Button variant="ghost" size="sm">
+                    View all <ArrowRight size={13} />
+                  </Button>
                 </Link>
-              ))
-            )}
-          </div>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="AI Agents & Orchestrator"
-            subtitle="Multi-agent workflow status across Modules 1–4"
-            action={
-              <Link href="/agents">
-                <Button variant="ghost" size="sm">
-                  Open Agents <ArrowRight size={13} />
-                </Button>
-              </Link>
-            }
-          />
-          <div>
-            <div className={styles.listItem}>
-              <div>
-                <div className={styles.listTitle}>
-                  <Bot size={14} style={{ marginRight: 6, verticalAlign: "text-bottom" }} />
-                  Orchestrator Health
+              }
+            />
+            <div>
+              {(overview?.repositories.length ?? 0) === 0 ? (
+                <div className={styles.emptyPad}>
+                  No repositories connected yet. Open Repositories to connect a GitHub repository
+                  and start indexing.
                 </div>
-                <div className={styles.listSub}>
-                  {overview?.agentsSummary.totalAgents ?? 9} specialized agents registered (
-                  {overview?.agentsSummary.workingAgents ?? 0} working,{" "}
-                  {overview?.agentsSummary.idleAgents ?? 9} idle)
-                </div>
-              </div>
-              <Badge tone={overview?.orchestrator.status === "busy" ? "amber" : "sage"}>
-                {overview?.orchestrator.status ?? "online"}
-              </Badge>
-            </div>
-            <div className={styles.listItem}>
-              <div>
-                <div className={styles.listTitle}>Workflow Runs</div>
-                <div className={styles.listSub}>
-                  {overview?.orchestrator.completedWorkflows ?? 0} completed ·{" "}
-                  {overview?.orchestrator.activeWorkflows ?? 0} active ·{" "}
-                  {overview?.orchestrator.failedWorkflows ?? 0} failed
-                </div>
-              </div>
-              <Link href="/agents/orchestrator">
-                <Button variant="secondary" size="sm">
-                  Inspect
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      <div className="twoColGrid">
-        <Card>
-          <CardHeader
-            title="Recent Bug Investigations"
-            subtitle="Module 2 · Automated issue analysis & root cause"
-            action={
-              <Link href="/bug-investigation/issues">
-                <Button variant="ghost" size="sm">
-                  Issues <ArrowRight size={13} />
-                </Button>
-              </Link>
-            }
-          />
-          <div>
-            {(overview?.recentInvestigations.length ?? 0) === 0 ? (
-              <div className={styles.emptyPad}>
-                No bug investigations yet. Sync GitHub issues and start an investigation.
-              </div>
-            ) : (
-              (overview?.recentInvestigations ?? []).map((inv) => (
-                <Link
-                  key={inv.id}
-                  href={`/bug-investigation/analysis/${inv.issueId}`}
-                  className={styles.listItem}
-                >
-                  <div>
-                    <div className={styles.listTitle}>{inv.issueTitle}</div>
-                    <div className={styles.listSub}>
-                      {inv.repositoryName} · {formatRelativeTime(inv.startedAt)}
+              ) : (
+                (overview?.repositories ?? []).map((repo) => (
+                  <Link key={repo.id} href={`/repositories/${repo.id}`} className={styles.row}>
+                    <div className={styles.rowMain}>
+                      <span className={styles.rowTitle}>
+                        {repo.owner}/{repo.name}
+                      </span>
+                      <span className={styles.rowSub}>
+                        <span>{repo.primaryLanguage || "Unknown"}</span>
+                        <span>·</span>
+                        <span>{repo.totalFiles} files</span>
+                        <span>·</span>
+                        <span>
+                          {repo.lastIndexedAt
+                            ? `Indexed ${formatRelativeTime(repo.lastIndexedAt)}`
+                            : "Not indexed"}
+                        </span>
+                      </span>
                     </div>
+                    <div className={styles.rowMeta}>
+                      <StatusBadge status={repo.status as "indexed"} />
+                    </div>
+                  </Link>
+                ))
+              )}
+            </div>
+          </Card>
+
+          <div className={styles.stack}>
+            <Card>
+              <CardHeader
+                title="AI Agent Status"
+                subtitle="Central workflow orchestration"
+                action={
+                  <Link href="/agents/orchestrator">
+                    <Button variant="ghost" size="sm">
+                      Orchestrator <ArrowRight size={13} />
+                    </Button>
+                  </Link>
+                }
+              />
+              <div className={styles.row}>
+                <div className={styles.rowMain}>
+                  <span className={styles.rowTitle}>
+                    <Bot size={14} style={{ marginRight: 6, verticalAlign: "text-bottom" }} />
+                    {overview?.agentsSummary.totalAgents ?? 9} Specialized Agents
+                  </span>
+                  <span className={styles.rowSub}>
+                    {overview?.agentsSummary.workingAgents ?? 0} working ·{" "}
+                    {overview?.agentsSummary.idleAgents ?? 9} idle
+                  </span>
+                </div>
+                <Badge tone={overview?.orchestrator.status === "busy" ? "amber" : "sage"}>
+                  {overview?.orchestrator.status ?? "ready"}
+                </Badge>
+              </div>
+              <div className={styles.summaryStrip}>
+                <span>
+                  {overview?.orchestrator.completedWorkflows ?? 0} completed workflows
+                </span>
+                <span>{overview?.orchestrator.activeWorkflows ?? 0} active</span>
+              </div>
+            </Card>
+
+            <Card>
+              <CardHeader
+                title="Recent Activity"
+                subtitle="Latest investigations and fixes"
+              />
+              <div>
+                {recentActivity.length === 0 ? (
+                  <div className={styles.emptyPad}>
+                    No recent investigations or fixes yet. Start by inspecting an issue in Bug
+                    Investigation.
                   </div>
-                  <Badge
-                    tone={
-                      inv.status === "completed"
-                        ? "sage"
-                        : inv.status === "failed"
-                          ? "coral"
-                          : "amber"
-                    }
-                  >
-                    {inv.status} ({inv.progress}%)
-                  </Badge>
-                </Link>
-              ))
-            )}
-          </div>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Recent Fixes & Test Executions"
-            subtitle="Module 3 · Proposed patches & isolated sandbox runs"
-            action={
-              <Link href="/fixes-testing">
-                <Button variant="ghost" size="sm">
-                  Fixes & Tests <ArrowRight size={13} />
-                </Button>
-              </Link>
-            }
-          />
-          <div>
-            {(overview?.recentFixes.length ?? 0) === 0 &&
-            (overview?.recentExecutions.length ?? 0) === 0 ? (
-              <div className={styles.emptyPad}>
-                No generated fixes or sandbox test runs yet.
+                ) : (
+                  recentActivity.map((item) => (
+                    <Link key={item.id} href={item.href} className={styles.row}>
+                      <div className={styles.rowMain}>
+                        <span className={styles.rowTitle}>{item.title}</span>
+                        <span className={styles.rowSub}>
+                          <span>{item.subtitle}</span>
+                          <span>·</span>
+                          <span>{item.time}</span>
+                        </span>
+                      </div>
+                      <Badge tone={item.tone}>{item.status}</Badge>
+                    </Link>
+                  ))
+                )}
               </div>
-            ) : (
-              <>
-                {(overview?.recentFixes ?? []).slice(0, 3).map((fix) => (
-                  <Link
-                    key={fix.id}
-                    href="/fixes-testing/fix-generation"
-                    className={styles.listItem}
-                  >
-                    <div>
-                      <div className={styles.listTitle}>{fix.title}</div>
-                      <div className={styles.listSub}>
-                        {fix.filesCount} file(s) · Confidence {fix.confidenceLevel}%
-                      </div>
-                    </div>
-                    <Badge
-                      tone={
-                        fix.approvalStatus === "approved"
-                          ? "sage"
-                          : fix.approvalStatus === "rejected"
-                            ? "coral"
-                            : "amber"
-                      }
-                    >
-                      {fix.approvalStatus}
-                    </Badge>
-                  </Link>
-                ))}
-                {(overview?.recentExecutions ?? []).slice(0, 2).map((exec) => (
-                  <Link
-                    key={exec.id}
-                    href="/fixes-testing/test-execution"
-                    className={styles.listItem}
-                  >
-                    <div>
-                      <div className={styles.listTitle}>Sandbox Execution {exec.id.slice(0, 8)}</div>
-                      <div className={styles.listSub}>
-                        {exec.passedTests}/{exec.totalTests} passed · {exec.durationMs}ms
-                      </div>
-                    </div>
-                    <Badge tone={exec.status === "completed" ? "sage" : "coral"}>
-                      {exec.status}
-                    </Badge>
-                  </Link>
-                ))}
-              </>
-            )}
+            </Card>
           </div>
-        </Card>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
