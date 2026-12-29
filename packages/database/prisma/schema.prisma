@@ -852,5 +852,25 @@ model AgentActivity {
   @@index([workflowId, createdAt(sort: Desc)])
 }
 
+// ==========================================
+// Module 5 – Workspace Settings
+// ==========================================
+
+model WorkspaceSettings {
+  id                   String   @id @default("default")
+  workspaceName        String   @default("RepoMate Workspace")
+  defaultBranch        String   @default("main")
+  autoIndexOnConnect   Boolean  @default(true)
+  aiProvider           String   @default("auto")
+  aiModel              String   @default("gemini-2.0-flash")
+  requireFixApproval   Boolean  @default(true)
+  requireTestApproval  Boolean  @default(true)
+  sandboxTimeoutSec    Int      @default(60)
+  sandboxMemoryMb      Int      @default(512)
+  notificationsEnabled Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
 
 

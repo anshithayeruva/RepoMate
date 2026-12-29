@@ -1,98 +1,299 @@
 "use client";
 
-import React from "react";
-import { Database, Server, ShieldCheck } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  Bot,
+  Container,
+  Database,
+  GitBranch,
+  RefreshCw,
+  Save,
+  Server,
+  ShieldCheck,
+} from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { API_BASE_URL, isMockMode } from "@/services/api";
+import {
+  getWorkspaceSettings,
+  testWorkspaceConnections,
+  updateWorkspaceSettings,
+} from "@/services/settings.service";
+import type { AiProviderPreference, IntegrationHealthStatus, WorkspaceSettings } from "@/types";
+import styles from "./page.module.css";
 
 export default function SettingsPage() {
   const mockActive = isMockMode();
+  const [settings, setSettings] = useState<WorkspaceSettings | null>(null);
+  const [integrations, setIntegrations] = useState<IntegrationHealthStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadSettings = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await getWorkspaceSettings();
+      setSettings(res.settings);
+      setIntegrations(res.integrations);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load settings.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSettings();
+  }, [loadSettings]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+    try {
+      setSaving(true);
+      setFeedback(null);
+      setError(null);
+      const res = await updateWorkspaceSettings({
+        workspaceName: settings.workspaceName,
+        defaultBranch: settings.defaultBranch,
+        autoIndexOnConnect: settings.autoIndexOnConnect,
+        aiProvider: settings.aiProvider,
+        aiModel: settings.aiModel,
+        requireFixApproval: settings.requireFixApproval,
+        requireTestApproval: settings.requireTestApproval,
+        sandboxTimeoutSec: settings.sandboxTimeoutSec,
+        sandboxMemoryMb: settings.sandboxMemoryMb,
+        notificationsEnabled: settings.notificationsEnabled,
+      });
+      setSettings(res.settings);
+      setIntegrations(res.integrations);
+      setFeedback("Settings saved to Neon PostgreSQL.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save settings.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleTestConnections = async () => {
+    try {
+      setTesting(true);
+      setFeedback(null);
+      const status = await testWorkspaceConnections();
+      setIntegrations(status);
+      setFeedback("Connection health check completed.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to test connections.");
+    } finally {
+      setTesting(false);
+    }
+  };
 
   return (
     <div className="pageContainer">
       <div className="pageHeader">
         <div className="pageTitleGroup">
-          <h1 className="pageTitle">Workspace Settings</h1>
+          <h1 className="pageTitle">Settings</h1>
           <p className="pageSubtitle">
-            Environment configuration and backend API integration readiness for Module 1.
+            Manage workspace preferences, AI provider defaults, sandbox limits, and service health.
           </p>
+        </div>
+        <div className="pageActions">
+          <Button variant="secondary" onClick={() => void handleTestConnections()} disabled={testing}>
+            <RefreshCw size={14} />
+            {testing ? "Checking..." : "Test Connections"}
+          </Button>
         </div>
       </div>
 
       <div className="twoColGrid">
         <Card>
           <CardHeader
-            title="Backend API Connection"
-            subtitle="Configured via environment variables in apps/web/.env.local"
+            title="Workspace & Workflow Preferences"
+            subtitle="Persisted in Neon PostgreSQL"
           />
-          <div style={{ padding: "18px", display: "flex", flexDirection: "column", gap: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-secondary)" }}>
-                <Database size={16} />
-                Data Source Mode
-              </span>
-              <Badge tone={mockActive ? "amber" : "sage"}>
-                {mockActive ? "Mock Data Mode" : "Live API Mode"}
-              </Badge>
+          {loading || !settings ? (
+            <div className={styles.formBody}>
+              <span style={{ color: "var(--text-muted)" }}>Loading settings...</span>
             </div>
+          ) : (
+            <form className={styles.formBody} onSubmit={(e) => void handleSave(e)}>
+              <div className={styles.fieldRow}>
+                <label className={styles.fieldLabel}>Workspace Name</label>
+                <input
+                  className={styles.input}
+                  value={settings.workspaceName}
+                  onChange={(e) => setSettings({ ...settings, workspaceName: e.target.value })}
+                />
+              </div>
 
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-secondary)" }}>
-                <Server size={16} />
-                API Base URL
-              </span>
-              <code
-                style={{
-                  fontSize: 12,
-                  padding: "4px 8px",
-                  borderRadius: 6,
-                  backgroundColor: "var(--bg-input)",
-                  border: "1px solid var(--border)",
-                  color: API_BASE_URL ? "var(--accent-mist)" : "var(--text-muted)",
-                }}
-              >
-                {API_BASE_URL || "Not configured (NEXT_PUBLIC_API_BASE_URL)"}
-              </code>
-            </div>
-          </div>
+              <div className={styles.fieldRow}>
+                <label className={styles.fieldLabel}>Default Git Branch</label>
+                <input
+                  className={styles.input}
+                  value={settings.defaultBranch}
+                  onChange={(e) => setSettings({ ...settings, defaultBranch: e.target.value })}
+                />
+              </div>
+
+              <div className={styles.fieldRow}>
+                <label className={styles.fieldLabel}>Preferred AI Provider</label>
+                <select
+                  className={styles.select}
+                  value={settings.aiProvider}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      aiProvider: e.target.value as AiProviderPreference,
+                    })
+                  }
+                >
+                  <option value="auto">Auto (Gemini / OpenAI / Deterministic fallback)</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="openai">OpenAI</option>
+                </select>
+              </div>
+
+              <div className={styles.fieldRow}>
+                <label className={styles.fieldLabel}>Docker Sandbox Timeout (seconds)</label>
+                <input
+                  type="number"
+                  min={10}
+                  max={300}
+                  className={styles.input}
+                  value={settings.sandboxTimeoutSec}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      sandboxTimeoutSec: Number(e.target.value) || 60,
+                    })
+                  }
+                />
+              </div>
+
+              <label className={styles.toggleRow}>
+                <span className={styles.toggleLabel}>
+                  <span className={styles.toggleTitle}>Auto-Index on Repository Connect</span>
+                  <span className={styles.toggleDesc}>
+                    Automatically start Module 1 indexing when connecting a new repo
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={settings.autoIndexOnConnect}
+                  onChange={(e) =>
+                    setSettings({ ...settings, autoIndexOnConnect: e.target.checked })
+                  }
+                />
+              </label>
+
+              <label className={styles.toggleRow}>
+                <span className={styles.toggleLabel}>
+                  <span className={styles.toggleTitle}>Require Human Fix Approval</span>
+                  <span className={styles.toggleDesc}>
+                    Block sandbox execution and workflow completion until fix is explicitly approved
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={settings.requireFixApproval}
+                  onChange={(e) =>
+                    setSettings({ ...settings, requireFixApproval: e.target.checked })
+                  }
+                />
+              </label>
+
+              <div className={styles.actionsRow}>
+                <div>
+                  {feedback && <span className={styles.feedbackText}>{feedback}</span>}
+                  {error && <span className={styles.errorText}>{error}</span>}
+                </div>
+                <Button type="submit" variant="primary" disabled={saving}>
+                  <Save size={14} />
+                  {saving ? "Saving..." : "Save Settings"}
+                </Button>
+              </div>
+            </form>
+          )}
         </Card>
 
         <Card>
           <CardHeader
-            title="Integration Checklist"
-            subtitle="Steps to connect live backend endpoints"
+            title="Integration & Service Health"
+            subtitle="Live backend status without exposing secrets"
           />
-          <div
-            style={{
-              padding: "18px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 10,
-              fontSize: 13,
-              color: "var(--text-secondary)",
-            }}
-          >
-            <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-              <ShieldCheck size={16} color="#A9B9AE" style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>
-                Copy <code>apps/web/.env.example</code> to <code>apps/web/.env.local</code> and set{" "}
-                <code>NEXT_PUBLIC_API_BASE_URL</code>.
+          <div className={styles.formBody}>
+            <div className={styles.statusRow}>
+              <span className={styles.statusLabel}>
+                <Server size={16} />
+                API Mode & Endpoint
               </span>
+              <Badge tone={mockActive ? "amber" : "sage"}>
+                {mockActive ? "Mock Mode" : API_BASE_URL || "Live API"}
+              </Badge>
             </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-              <ShieldCheck size={16} color="#A9B9AE" style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>
-                Promote shared interfaces from <code>apps/web/src/types/repository.ts</code> into{" "}
-                <code>packages/shared/src/types/</code> once agreed with backend.
+
+            <div className={styles.statusRow}>
+              <span className={styles.statusLabel}>
+                <Database size={16} />
+                Neon PostgreSQL & pgvector
               </span>
+              <Badge tone={integrations?.databaseConnected ? "sage" : "coral"}>
+                {integrations?.databaseConnected ? "Connected" : "Disconnected"}
+              </Badge>
             </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-              <ShieldCheck size={16} color="#A9B9AE" style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>
-                Replace mock branches in <code>src/services/*.service.ts</code> using{" "}
-                <code>apiRequest()</code> with finalized endpoint paths.
+
+            <div className={styles.statusRow}>
+              <span className={styles.statusLabel}>
+                <GitBranch size={16} />
+                GitHub Authentication
               </span>
+              <Badge tone={integrations?.githubConfigured ? "sage" : "amber"}>
+                {integrations?.githubConfigured ? "Token Configured" : "Public Only"}
+              </Badge>
+            </div>
+
+            <div className={styles.statusRow}>
+              <span className={styles.statusLabel}>
+                <Bot size={16} />
+                LLM Providers (Gemini / OpenAI)
+              </span>
+              <Badge
+                tone={
+                  integrations?.geminiConfigured || integrations?.openaiConfigured
+                    ? "sage"
+                    : "amber"
+                }
+              >
+                {integrations?.geminiConfigured
+                  ? "Gemini Active"
+                  : integrations?.openaiConfigured
+                    ? "OpenAI Active"
+                    : "Deterministic Fallback"}
+              </Badge>
+            </div>
+
+            <div className={styles.statusRow}>
+              <span className={styles.statusLabel}>
+                <Container size={16} />
+                Docker Sandbox Daemon
+              </span>
+              <Badge tone={integrations?.dockerAvailable ? "sage" : "amber"}>
+                {integrations?.dockerAvailable ? "Available" : "Unavailable"}
+              </Badge>
+            </div>
+
+            <div className={styles.statusRow}>
+              <span className={styles.statusLabel}>
+                <ShieldCheck size={16} />
+                Security Guardrails
+              </span>
+              <Badge tone="sage">Active (No Host Exec)</Badge>
             </div>
           </div>
         </Card>

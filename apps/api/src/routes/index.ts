@@ -2,9 +2,11 @@ import { Router } from "express";
 import { prisma } from "@repomate/database";
 import { agentsRouter, orchestratorRouter } from "../modules/agents";
 import { bugInvestigationRouter } from "../modules/bug-investigation";
+import { dashboardRouter } from "../modules/dashboard/dashboard.routes";
 import { fixesTestingRouter } from "../modules/fixes-testing";
 import { githubRouter } from "../modules/github/github.routes";
 import { repositoryRouter } from "../modules/repositories/repository.routes";
+import { settingsRouter } from "../modules/settings/settings.routes";
 
 export const apiRouter = Router();
 
@@ -32,3 +34,5 @@ apiRouter.use("/bug-investigation", bugInvestigationRouter);
 apiRouter.use("/fixes-testing", fixesTestingRouter);
 apiRouter.use("/agents", agentsRouter);
 apiRouter.use("/orchestrator", orchestratorRouter);
+apiRouter.use("/dashboard", dashboardRouter);
+apiRouter.use("/settings", settingsRouter);
