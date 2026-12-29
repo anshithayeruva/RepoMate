@@ -552,5 +552,21 @@ Base paths: `/api/agents` & `/api/orchestrator` (also mounted under `/api/agents
 - `POST /api/orchestrator/workflows/:workflowId/cancel` — Safely cancels an active or waiting workflow.
 - `GET /api/orchestrator/workflows/:workflowId/stream` & `GET /api/agents/orchestrator/stream` — Server-Sent Events (`text/event-stream`) stream of real-time `Workflow` progress with 15s heartbeat.
 
+---
+
+## 11. Dashboard & Settings
+
+### 11.1 Dashboard (`/api/dashboard`)
+
+- `GET /api/dashboard/overview` — Aggregates real persisted counts and recent activity across Modules 1–4 (`stats`, `repositories`, `recentIssues`, `recentInvestigations`, `recentFixes`, `recentExecutions`, `orchestrator`, `agentsSummary`).
+- `GET /api/dashboard/stats` — Returns lightweight 6-card summary statistics (`totalRepositories`, `indexedRepositories`, `openIssues`, `totalInvestigations`, `generatedFixes`, `testsPassed`, `totalTestsExecuted`).
+
+### 11.2 Settings (`/api/settings`)
+
+- `GET /api/settings` — Returns persisted `WorkspaceSettings` and live `IntegrationHealthStatus` (without exposing secrets).
+- `PATCH /api/settings` — Updates workspace preferences (`workspaceName`, `defaultBranch`, `autoIndexOnConnect`, `aiProvider`, `aiModel`, `requireFixApproval`, `requireTestApproval`, `sandboxTimeoutSec`, `sandboxMemoryMb`, `notificationsEnabled`).
+- `POST /api/settings/test-connections` — Runs live health checks for Neon PostgreSQL, GitHub auth configuration, LLM key presence, and Docker daemon availability.
+
+
 
 
