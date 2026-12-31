@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { clearAuthSession, getStoredUser } from "@/services/auth.service";
 import {
   Bot,
   Bug,
@@ -10,6 +11,7 @@ import {
   Database,
   FolderGit2,
   LayoutDashboard,
+  LogOut,
   Menu,
   Settings,
   Workflow,
@@ -122,9 +124,28 @@ function getBreadcrumbs(pathname: string): string[] {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const crumbs = getBreadcrumbs(pathname);
   const mockActive = isMockMode();
+
+  useEffect(() => {
+    const user = getStoredUser();
+    if (!user && pathname !== "/login") {
+      router.replace("/login");
+    } else {
+      setAuthChecked(true);
+    }
+  }, [pathname, router]);
+
+  if (pathname === "/login") {
+    return <>{children}</>;
+  }
+
+  if (!authChecked) {
+    return null;
+  }
 
   const renderGroup = (label: string, items: NavEntry[]) => (
     <div className={styles.navGroup}>
@@ -239,14 +260,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className={styles.profileRole}>Local Workspace</span>
               </div>
             </div>
-            <Link
-              href="/settings"
-              className={styles.profileSettingsBtn}
-              aria-label="Workspace settings"
-              onClick={() => setSidebarOpen(false)}
-            >
-              <Settings size={15} />
-            </Link>
+            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <Link
+                href="/settings"
+                className={styles.profileSettingsBtn}
+                aria-label="Workspace settings"
+                onClick={() => setSidebarOpen(false)}
+              >
+                <Settings size={15} />
+              </Link>
+              <button
+                type="button"
+                aria-label="Log out"
+                title="Log out"
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "#D98D89",
+                  padding: 6,
+                  borderRadius: 6,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+                onClick={() => {
+                  clearAuthSession();
+                  setSidebarOpen(false);
+                  router.replace("/login");
+                }}
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
           </div>
         </div>
       </aside>

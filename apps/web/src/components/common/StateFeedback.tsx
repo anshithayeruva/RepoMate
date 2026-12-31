@@ -1,15 +1,11 @@
 import React from "react";
-import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { OrbitalLoader } from "@/components/ui/OrbitalLoader";
 import styles from "./StateFeedback.module.css";
 
 export function LoadingState({ message = "Loading..." }: { message?: string }) {
-  return (
-    <div className={styles.container} role="status" aria-live="polite">
-      <Loader2 size={16} className="spin" color="var(--accent-secondary)" />
-      <span>{message}</span>
-    </div>
-  );
+  return <OrbitalLoader message={message} />;
 }
 
 export function ErrorState({

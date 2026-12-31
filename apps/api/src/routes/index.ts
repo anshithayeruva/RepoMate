@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { prisma } from "@repomate/database";
 import { agentsRouter, orchestratorRouter } from "../modules/agents";
+import { authRouter } from "../modules/auth/auth.routes";
 import { bugInvestigationRouter } from "../modules/bug-investigation";
 import { dashboardRouter } from "../modules/dashboard/dashboard.routes";
 import { fixesTestingRouter } from "../modules/fixes-testing";
@@ -28,6 +29,7 @@ apiRouter.get("/health", async (_req, res) => {
   });
 });
 
+apiRouter.use("/auth", authRouter);
 apiRouter.use("/github", githubRouter);
 apiRouter.use("/repositories", repositoryRouter);
 apiRouter.use("/bug-investigation", bugInvestigationRouter);

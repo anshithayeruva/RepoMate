@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { OrbitalLoader } from "@/components/ui/OrbitalLoader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BugInvestigationHeader } from "@/components/bug-investigation/bug-investigation-header";
 import { RepositorySelector } from "@/components/bug-investigation/repository-selector";
@@ -93,9 +94,7 @@ export default function RootCausePage() {
       />
 
       {loading ? (
-        <div style={{ padding: 40, color: "var(--text-secondary)" }}>
-          Loading root cause report...
-        </div>
+        <OrbitalLoader variant="subpage" message="Loading root cause report..." />
       ) : !report ? (
         <EmptyState
           icon={<AlertTriangle size={28} />}
