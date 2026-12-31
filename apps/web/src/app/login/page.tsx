@@ -38,7 +38,13 @@ export default function LoginPage() {
   return (
     <div className={styles.page}>
       <div className={styles.brand}>
-        <div className={styles.brandIcon}>&gt;_</div>
+        <img
+          src="/logo-mark.svg"
+          alt="RepoMate"
+          width={42}
+          height={42}
+          style={{ display: "block" }}
+        />
         <span className={styles.brandName}>RepoMate</span>
       </div>
 
@@ -88,9 +94,9 @@ export default function LoginPage() {
               marginBottom: 16,
               padding: "10px 12px",
               borderRadius: "var(--radius-sm)",
-              background: "rgba(217, 141, 137, 0.14)",
-              border: "1px solid rgba(217, 141, 137, 0.35)",
-              color: "#D98D89",
+              background: "rgba(199, 126, 136, 0.14)",
+              border: "1px solid rgba(199, 126, 136, 0.36)",
+              color: "var(--accent-error)",
               fontSize: 13,
             }}
           >

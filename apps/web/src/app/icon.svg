@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="rm-card-bg" x1="10" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B2D47"/>
+      <stop offset="100%" stop-color="#0D1728"/>
+    </linearGradient>
+    <linearGradient id="rm-swoosh" x1="6" y1="52" x2="58" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A8BEDC"/>
+      <stop offset="55%" stop-color="#6F91C2"/>
+      <stop offset="100%" stop-color="#A8BEDC"/>
+    </linearGradient>
+    <linearGradient id="rm-code" x1="18" y1="22" x2="44" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7EDF7"/>
+      <stop offset="100%" stop-color="#A8BEDC"/>
+    </linearGradient>
+    <linearGradient id="rm-star" x1="45" y1="5" x2="57" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7EDF7"/>
+      <stop offset="100%" stop-color="#6F91C2"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="9" y="10" width="44" height="44" rx="13" fill="url(#rm-card-bg)" stroke="#6F91C2" stroke-opacity="0.45" stroke-width="1.4"/>
+  <path d="M12 23C12 16.5 16.5 12 23 12" stroke="#A8BEDC" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/>
+  <path
+    d="M11 41C2 49 12 60 32 54C52 48 63 32 55 21C58.5 29 48 42.5 31 48.5C16.5 53.5 9.5 47 11 41Z"
+    fill="url(#rm-swoosh)"
+  />
+  <path d="M23.5 26L17.5 32L23.5 38" stroke="url(#rm-code)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38.5 26L44.5 32L38.5 38" stroke="url(#rm-code)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M33.2 23.5L28.8 40.5" stroke="url(#rm-code)" stroke-width="3.6" stroke-linecap="round"/>
+  <path
+    d="M51 3L52.9 9.1L59 11L52.9 12.9L51 19L49.1 12.9L43 11L49.1 9.1L51 3Z"
+    fill="url(#rm-star)"
+  />
+</svg>

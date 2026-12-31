@@ -214,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={() => setSidebarOpen(false)}
           >
             <div className={styles.brandMark}>
-              <img src="/logo-mark.svg" alt="RepoMate" width={34} height={34} />
+              <img src="/logo-mark.svg" alt="RepoMate" width={36} height={36} style={{ display: "block" }} />
             </div>
             <div className={styles.brandText}>
               <span className={styles.brandName}>RepoMate</span>

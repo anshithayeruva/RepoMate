@@ -19,6 +19,11 @@ export const metadata: Metadata = {
   title: "RepoMate — Engineering Intelligence",
   description:
     "Explore repositories, automate indexing, analyze code structure, visualize dependency graphs, investigate bugs, and orchestrate AI engineering workflows.",
+  icons: {
+    icon: "/logo-mark.svg",
+    shortcut: "/logo-mark.svg",
+    apple: "/logo-mark.svg",
+  },
 };
 
 export default function RootLayout({

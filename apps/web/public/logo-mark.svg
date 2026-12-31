@@ -1,7 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
-  <rect width="36" height="36" rx="9" fill="#142238"/>
-  <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="8.25" stroke="#26364C" stroke-width="1.5"/>
-  <path d="M10.5 12.5L16.5 18L10.5 23.5" stroke="#A8BEDC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M18.5 23.5H25.5" stroke="#E7EDF7" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="24" cy="12.5" r="2.25" fill="#6F91C2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="rm-card-bg" x1="10" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B2D47"/>
+      <stop offset="100%" stop-color="#0D1728"/>
+    </linearGradient>
+    <linearGradient id="rm-swoosh" x1="6" y1="52" x2="58" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A8BEDC"/>
+      <stop offset="55%" stop-color="#6F91C2"/>
+      <stop offset="100%" stop-color="#A8BEDC"/>
+    </linearGradient>
+    <linearGradient id="rm-code" x1="18" y1="22" x2="44" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7EDF7"/>
+      <stop offset="100%" stop-color="#A8BEDC"/>
+    </linearGradient>
+    <linearGradient id="rm-star" x1="45" y1="5" x2="57" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7EDF7"/>
+      <stop offset="100%" stop-color="#6F91C2"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded dark-ocean badge -->
+  <rect x="9" y="10" width="44" height="44" rx="13" fill="url(#rm-card-bg)" stroke="#6F91C2" stroke-opacity="0.45" stroke-width="1.4"/>
+
+  <!-- Subtle top-left rim highlight -->
+  <path d="M12 23C12 16.5 16.5 12 23 12" stroke="#A8BEDC" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Orbiting icy-blue swoosh -->
+  <path
+    d="M11 41C2 49 12 60 32 54C52 48 63 32 55 21C58.5 29 48 42.5 31 48.5C16.5 53.5 9.5 47 11 41Z"
+    fill="url(#rm-swoosh)"
+  />
+
+  <!-- Crisp </> code symbol -->
+  <path d="M23.5 26L17.5 32L23.5 38" stroke="url(#rm-code)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38.5 26L44.5 32L38.5 38" stroke="url(#rm-code)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M33.2 23.5L28.8 40.5" stroke="url(#rm-code)" stroke-width="3.6" stroke-linecap="round"/>
+
+  <!-- 4-point AI sparkle star -->
+  <path
+    d="M51 3L52.9 9.1L59 11L52.9 12.9L51 19L49.1 12.9L43 11L49.1 9.1L51 3Z"
+    fill="url(#rm-star)"
+  />
 </svg>
