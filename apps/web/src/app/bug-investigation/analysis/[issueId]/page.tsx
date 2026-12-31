@@ -31,10 +31,15 @@ export default function IssueAnalysisPage() {
     let cancelled = false;
     setLoading(true);
     Promise.all([getIssueById(issueId), getInvestigation(issueId)])
-      .then(([issueData, invData]) => {
+      .then(async ([issueData, invData]) => {
         if (cancelled) return;
         setIssue(issueData);
-        setInvestigation(invData);
+        if (issueData && (!invData || invData.status === "pending")) {
+          const started = await startInvestigation(issueData.id, issueData.repositoryId);
+          if (!cancelled) setInvestigation(started);
+        } else {
+          setInvestigation(invData);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
