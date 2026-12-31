@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Network } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { OrbitalLoader } from "@/components/ui/OrbitalLoader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BugInvestigationHeader } from "@/components/bug-investigation/bug-investigation-header";
 import { RepositorySelector } from "@/components/bug-investigation/repository-selector";
@@ -102,9 +103,7 @@ export default function AffectedModulesPage() {
       />
 
       {loading ? (
-        <div style={{ padding: 40, color: "var(--text-secondary)" }}>
-          Loading impact analysis...
-        </div>
+        <OrbitalLoader variant="subpage" message="Loading impact analysis..." />
       ) : !analysis ? (
         <EmptyState
           icon={<Network size={28} />}

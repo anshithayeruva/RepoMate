@@ -874,3 +874,13 @@ model WorkspaceSettings {
 
 
 
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("engineer")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

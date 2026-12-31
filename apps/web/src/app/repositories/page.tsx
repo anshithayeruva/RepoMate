@@ -4,7 +4,8 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { FolderGit2, Plus, Search } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { ErrorState, LoadingState } from "@/components/common/StateFeedback";
+import { ErrorState } from "@/components/common/StateFeedback";
+import { OrbitalLoader } from "@/components/ui/OrbitalLoader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConnectRepoModal } from "@/components/repositories/ConnectRepoModal";
 import { Badge } from "@/components/ui/Badge";
@@ -119,7 +120,7 @@ export default function RepositoriesPage() {
         </div>
       </div>
 
-      {loading && <LoadingState message="Loading repositories..." />}
+      {loading && <OrbitalLoader message="Loading repositories" />}
 
       {error && <ErrorState message={error} onRetry={() => void reload()} />}
 
